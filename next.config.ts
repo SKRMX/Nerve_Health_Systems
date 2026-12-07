@@ -11,6 +11,18 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async redirects() {
     return [
+      // The autonomous portal has its own host. Never redirect the legacy
+      // marketing site on nervehealthsystems.com until migration is verified.
+      ...([
+        { source: '/', destination: '/autonomous-login' },
+        { source: '/login', destination: '/autonomous-login' },
+        { source: '/registro', destination: '/autonomous-login' },
+        { source: '/dashboard/:path*', destination: '/autonomous-dashboard' },
+      ].map(item => ({
+        ...item,
+        has: [{ type: 'host' as const, value: 'app.nervehealthsystems.com' }],
+        permanent: false,
+      }))),
       {
         source: '/politica-de-privacidad',
         destination: '/legal/privacidad',
