@@ -66,7 +66,12 @@ export const auth = betterAuth({
       apple: async () => ({
         clientId: appleClientId,
         clientSecret: await generateAppleSecret(),
-        ...(appleAppBundleId ? { appBundleIdentifier: appleAppBundleId } : {}),
+        ...(appleAppBundleId ? {
+          appBundleIdentifier: appleAppBundleId,
+          // Web Apple ID tokens target the Services ID; native Apple tokens
+          // target the iOS bundle ID. Allow both verified audiences.
+          audience: [appleClientId, appleAppBundleId],
+        } : {}),
       }),
     } : appleAppBundleId ? {
       // Native Apple sign-in uses an identity token signed by Apple, not
