@@ -2,11 +2,11 @@ import { LegalLayout } from "@/components/layout/LegalLayout";
 
 export default function TerminosPage() {
   return (
-    <LegalLayout title="Términos de Servicio" lastUpdated="15 de Abril, 2026">
+    <LegalLayout title="Términos de Servicio" lastUpdated="7 de diciembre de 2026">
       <section>
         <h2>1. Aceptación de los Términos</h2>
         <p>
-          Al acceder o utilizar la plataforma <strong>NERVE Health Systems</strong> (en adelante, "el Software"), usted ("el Usuario" o "el Suscriptor") acepta estar legalmente vinculado por los presentes Términos de Servicio. Si no está de acuerdo con alguna de las cláusulas aquí establecidas, debe cesar inmediatamente el uso del Software.
+          Al acceder o utilizar la plataforma <strong>NERVE Health Systems</strong> (en adelante, &quot;el Software&quot;), usted (&quot;el Usuario&quot; o &quot;el Suscriptor&quot;) acepta estar legalmente vinculado por los presentes Términos de Servicio. Si no está de acuerdo con alguna de las cláusulas aquí establecidas, debe cesar inmediatamente el uso del Software.
         </p>
       </section>
 
@@ -37,14 +37,14 @@ export default function TerminosPage() {
       <section>
         <h2>4. Seguridad y Aislamiento de Datos (Multi-Tenancy)</h2>
         <p>
-          NERVE utiliza arquitectura <strong>Multi-Tenant</strong> con aislamiento estricto mediante Row-Level Security (RLS). Sin embargo, el Usuario es responsable de mantener la confidencialidad de sus credenciales de acceso. Cualquier acción realizada bajo su cuenta será atribuida legalmente al Usuario.
+          NERVE utiliza arquitectura de múltiples consultorios, identificaciones de usuario, permisos por rol y verificaciones de pertenencia a clínica en el servidor. El Usuario también es responsable de mantener la confidencialidad de sus credenciales de acceso. Cualquier acción realizada bajo su cuenta será atribuida legalmente al Usuario.
         </p>
       </section>
 
       <section>
         <h2>5. Limitación de Responsabilidad</h2>
         <p>
-          En la medida máxima permitida por la ley aplicable, el Software se proporciona "tal cual" y "según disponibilidad". NERVE no garantiza que el acceso sea ininterrumpido o esté libre de errores.
+          En la medida máxima permitida por la ley aplicable, el Software se proporciona &quot;tal cual&quot; y &quot;según disponibilidad&quot;. NERVE no garantiza que el acceso sea ininterrumpido o esté libre de errores.
         </p>
         <p>
           La responsabilidad total de NERVE ante cualquier reclamo derivado del uso del servicio se limitará estrictamente al monto total pagado por el Usuario por el servicio durante los últimos tres (3) meses anteriores al evento que dio origen al reclamo. 
@@ -55,25 +55,26 @@ export default function TerminosPage() {
       </section>
 
       <section>
-        <h2>6. Pagos, Suscripciones y Stripe Connect</h2>
+        <h2>6. Plan gratuito y suscripciones premium</h2>
         <p>
-          NERVE procesa todas las suscripciones mensuales del software a través del procesador internacional de pagos seguros <strong>Stripe</strong>. Al registrarse, el Usuario acepta los Términos de Servicio de Stripe.
+          NERVE Inicio permite utilizar las funciones clínicas básicas sin una suscripción de pago. La publicación de páginas públicas, las reservas externas, las videollamadas, las automatizaciones, el inventario y otras funciones avanzadas pueden requerir una suscripción Profesional o Clínica vigente.
         </p>
         <p>
-          Asimismo, para la gestión de cobros de pacientes (anticipos o consultas completas), NERVE utiliza la infraestructura de <strong>Stripe Connect</strong>. Los doctores actúan como cuentas conectadas de Stripe y son responsables de la validez de los datos de depósito bancario (como la CLABE o IBAN) proporcionados a NERVE. 
+          Las suscripciones de pago se habilitarán a través de los canales y proveedores señalados expresamente en el momento de contratar. Los importes, impuestos, renovación y condiciones de cancelación aparecerán antes de confirmar cualquier compra. No se realizará un cargo sin una contratación explícita.
+        </p>
+        <p>
+          NERVE no recauda anticipos, comisiones por reservas ni pagos por consulta en nombre de los médicos. Las condiciones y el cobro de los servicios médicos se acuerdan directamente entre el paciente y el profesional.
         </p>
       </section>
-
       <section>
-        <h2>7. Política de Cancelación, Reembolsos y Devoluciones</h2>
+        <h2>7. Reservas públicas y límites de uso</h2>
         <p>
-          <strong>Suscripción de NERVE:</strong> El Usuario puede cancelar su suscripción mensual de NERVE en cualquier momento desde el panel de facturación. No se realizarán reembolsos por periodos ya facturados o parciales del mes en curso tras la cancelación.
+          Las páginas de reserva son una función premium opcional del profesional. El paciente debe proporcionar nombre, correo electrónico y teléfono, sin crear necesariamente una cuenta ni pagar para reservar. Para proteger el servicio se admite un máximo de dos reservas por día por correo o teléfono, sujeto a controles adicionales contra abuso y disponibilidad del profesional.
         </p>
         <p>
-          <strong>Cobros de Pacientes a Doctores:</strong> NERVE es un intermediario tecnológico. La política de reembolso o cancelación de una consulta médica pagada a través de Stripe (anticipos o montos completos) se rige de acuerdo con las políticas individuales de cada doctor o clínica. Cualquier solicitud de devolución de fondos de un paciente deberá gestionarse de forma directa con el médico emisor del cobro. NERVE no interviene en disputas médicas o de servicio.
+          Las cancelaciones, cambios de horario y posibles cargos por atención médica dependen de las políticas informadas por la clínica y no constituyen pagos procesados por NERVE.
         </p>
       </section>
-
       <section>
         <h2>8. Razón Social, Dirección y Contacto Comercial</h2>
         <p>

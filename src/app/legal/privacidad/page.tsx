@@ -2,7 +2,7 @@ import { LegalLayout } from "@/components/layout/LegalLayout";
 
 export default function PrivacidadPage() {
   return (
-    <LegalLayout title="Aviso de Privacidad" lastUpdated="15 de Abril, 2026">
+    <LegalLayout title="Aviso de Privacidad" lastUpdated="7 de diciembre de 2026">
       <section>
         <h2>1. Identidad y Domicilio del Responsable</h2>
         <p>
@@ -16,7 +16,7 @@ export default function PrivacidadPage() {
           Para la prestación de nuestros servicios, recabamos las siguientes categorías de datos:
         </p>
         <ul>
-          <li><strong>Del Usuario (Médico/Personal):</strong> Nombre, correo electrónico, especialidad, cédula profesional, datos bancarios (CLABE, RFC, Banco) para depósitos y datos de contacto.</li>
+          <li><strong>Del Usuario (Médico/Personal):</strong> Nombre, correo electrónico, especialidad, cédula profesional y datos de contacto. Si se contrata una suscripción, el proveedor de facturación autorizado podrá tratar los datos necesarios para procesarla.</li>
           <li><strong>De los Pacientes (Controlados por el Usuario):</strong> El Software actúa únicamente como encargado del tratamiento. El Usuario es el Responsable Primario de los datos de salud de sus pacientes. No accedemos a estos datos salvo por requerimiento técnico explícito o mandato legal.</li>
         </ul>
       </section>
@@ -28,7 +28,8 @@ export default function PrivacidadPage() {
         </p>
         <ul>
           <li>Proveer la funcionalidad del software de gestión clínica.</li>
-          <li>Procesar suscripciones y pagos mediante Stripe.</li>
+          <li>Gestionar el acceso a funciones gratuitas y a las suscripciones de pago que se habiliten mediante el proveedor de facturación correspondiente.</li>
+          <li>Gestionar las reservas públicas opcionales de los profesionales, sin cobrar al paciente por reservar. Se solicitan correo y teléfono y se aplican límites para prevenir abusos.</li>
           <li>Enviar notificaciones críticas sobre la seguridad o el servicio.</li>
           <li>Cumplir con obligaciones legales ante autoridades sanitarias y fiscales.</li>
         </ul>
@@ -37,7 +38,7 @@ export default function PrivacidadPage() {
       <section>
         <h2>4. Seguridad y Transferencia de Datos</h2>
         <p>
-          Toda la información reside en servidores con cifrado de grado industrial proporcionados por nuestra infraestructura base (Supabase/PostgreSQL). Los datos bancarios y de cobros se transmiten cifrados y de forma directa a <strong>Stripe Inc.</strong> bajo estándares internacionales de seguridad PCI-DSS. 
+          Los servicios clínicos del portal autónomo utilizan una base de datos PostgreSQL privada administrada por NERVE y comunicaciones cifradas por HTTPS. Los expedientes y archivos se protegen mediante controles de autenticación, permisos de acceso y procedimientos operativos de seguridad. Los pagos de futuras suscripciones, cuando estén disponibles, serán procesados por el proveedor informado durante el checkout, sin cobrar por reservar una consulta médica.
           <strong>No vendemos ni transferimos sus datos a terceros con fines comerciales.</strong>
         </p>
       </section>
