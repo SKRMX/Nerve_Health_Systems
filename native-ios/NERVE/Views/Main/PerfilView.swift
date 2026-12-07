@@ -1682,156 +1682,312 @@ struct SheetContainer<Content: View>: View {
 
 // MARK: - 8. Módulo de Inventario & Stock
 struct InventoryConfigSheet: View {
-    @EnvironmentObject var authVM: AuthViewModel
-    @Environment(\.dismiss) var dismiss
+    @EnvironmentObject private var authVM: AuthViewModel
+    @Environment(\.dismiss) private var dismiss
+
     @State private var items: [InventoryItemModel] = []
     @State private var isLoading = true
-    @State private var showAddModal = false
-    @State private var newItemName = ""
-    @State private var newItemCategory = "Medicamento"
-    @State private var newItemQty = "10"
-    @State private var newItemPrice = "150"
+    @State private var isSaving = false
+    @State private var showEditor = false
+    @State private var showDeleteConfirmation = false
+    @State private var editingItem: InventoryItemModel?
+    @State private var pendingDeletion: InventoryItemModel?
     @State private var moduleError: String?
 
+    @State private var itemName = ""
+    @State private var itemSKU = ""
+    @State private var itemStock = "0"
+    @State private var itemBuyPrice = "0"
+    @State private var itemSalePrice = "0"
+    @State private var itemMinStock = "5"
+
+    private var lowStockCount: Int {
+        items.filter {
+            let qty = $0.quantity ?? 0
+            return qty > 0 && qty <= ($0.minStock ?? 5)
+        }.count
+    }
+
+    private var depletedCount: Int {
+        items.filter { ($0.quantity ?? 0) == 0 }.count
+    }
+
+    private var inventoryValue: Double {
+        items.reduce(0) {
+            $0 + Double($1.quantity ?? 0) * ($1.purchasePrice ?? 0)
+        }
+    }
+
     var body: some View {
-        SheetContainer(title: "Inventario & Medicamentos", dismiss: dismiss) {
-            VStack(alignment: .leading, spacing: 14) {
+        SheetContainer(title: "Inventario", dismiss: dismiss) {
+            VStack(alignment: .leading, spacing: 17) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Insumos del consultorio")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                        Text("Existencias y precios registrados en NERVE")
+                            .font(.caption)
+                            .foregroundStyle(Color.nerveTextMuted)
+                    }
+                    Spacer()
+                    Button {
+                        resetEditor()
+                        showEditor = true
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(width: 38, height: 38)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.nervePrimaryTeal)
+                    .accessibilityLabel("Agregar insumo")
+                }
+
                 if let moduleError {
                     Label(moduleError, systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote).foregroundColor(.orange)
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack {
-                    Text("Insumos en Clínica")
-                        .font(.headline).foregroundColor(.white)
-                    Spacer()
-                    Button(action: { showAddModal = true }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "plus.circle.fill")
-                            Text("Agregar Insumo")
-                                .font(.caption).bold()
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.nervePrimaryTeal)
-                        .foregroundColor(.black)
-                        .cornerRadius(8)
-                    }
+                HStack(spacing: 8) {
+                    metricCell("Productos", value: "\(items.count)")
+                    metricCell("Stock bajo", value: "\(lowStockCount)")
+                    metricCell("Agotados", value: "\(depletedCount)")
                 }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Valor de compra del inventario")
+                        .font(.caption)
+                        .foregroundStyle(Color.nerveTextMuted)
+                    Text(inventoryValue.formatted(.currency(code: "MXN")))
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.white)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.white.opacity(0.05),
+                            in: RoundedRectangle(cornerRadius: 13))
 
                 if isLoading {
-                    ProgressView().progressViewStyle(CircularProgressViewStyle(tint: .nervePrimaryTeal))
+                    ProgressView("Cargando inventario…").tint(.nervePrimaryTeal)
                 } else if items.isEmpty {
-                    VStack(spacing: 8) {
-                        Image(systemName: "shippingbox")
-                            .font(.system(size: 32)).foregroundColor(.nerveTextMuted)
-                        Text("No hay medicamentos ni insumos registrados.")
-                            .font(.caption).foregroundColor(.nerveTextMuted)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
+                    ContentUnavailableView(
+                        "Sin insumos registrados",
+                        systemImage: "shippingbox",
+                        description: Text("Agrega el primer producto de tu clínica.")
+                    )
                 } else {
                     ForEach(items) { item in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 5) {
                                 Text(item.name ?? "Insumo")
-                                    .font(.subheadline).bold().foregroundColor(.white)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
                                 Text("SKU: \(item.category ?? "Sin clave")")
-                                    .font(.caption).foregroundColor(.nerveTextMuted)
+                                    .font(.caption)
+                                    .foregroundStyle(Color.nerveTextMuted)
+                                Text((item.price ?? 0).formatted(.currency(code: "MXN")))
+                                    .font(.caption)
+                                    .foregroundStyle(Color.nervePrimaryTeal)
                             }
                             Spacer()
-                            VStack(alignment: .trailing, spacing: 2) {
+                            VStack(alignment: .trailing, spacing: 5) {
                                 Text("\(item.quantity ?? 0) uds.")
-                                    .font(.subheadline).bold().foregroundColor(.nervePrimaryTeal)
-                                if let p = item.price {
-                                    Text("$\(String(format: "%.2f", p)) MXN")
-                                        .font(.caption).foregroundColor(.white)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle((item.quantity ?? 0) <= (item.minStock ?? 5)
+                                        ? .orange : .white)
+                                HStack(spacing: 12) {
+                                    Button {
+                                        prepareToEdit(item)
+                                        showEditor = true
+                                    } label: {
+                                        Image(systemName: "pencil")
+                                    }
+                                    .accessibilityLabel("Editar \(item.name ?? "insumo")")
+
+                                    Button(role: .destructive) {
+                                        pendingDeletion = item
+                                        showDeleteConfirmation = true
+                                    } label: {
+                                        Image(systemName: "trash")
+                                    }
+                                    .accessibilityLabel("Eliminar \(item.name ?? "insumo")")
                                 }
+                                .font(.subheadline)
                             }
                         }
-                        .padding(10)
-                        .background(Color.black.opacity(0.3))
-                        .cornerRadius(10)
+                        .padding(14)
+                        .background(Color.white.opacity(0.045),
+                                    in: RoundedRectangle(cornerRadius: 14))
                     }
                 }
+
+                Button {
+                    Task { await loadInventory() }
+                } label: {
+                    Label("Actualizar inventario", systemImage: "arrow.clockwise")
+                        .font(.subheadline)
+                }
+                .tint(.nervePrimaryTeal)
             }
         }
-        .sheet(isPresented: $showAddModal) {
-            ZStack {
-                Color.nerveBackground.ignoresSafeArea()
-                VStack(alignment: .leading, spacing: 18) {
-                    HStack {
-                        Text("Nuevo Insumo / Medicamento")
-                            .font(.title2).bold().foregroundColor(.white)
-                        Spacer()
-                        Button(action: { showAddModal = false }) {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.title2).foregroundColor(.nerveTextMuted)
-                        }
-                    }
-
+        .sheet(isPresented: $showEditor) {
+            NavigationStack {
+                ZStack {
+                    Color.nerveBackground.ignoresSafeArea()
                     ScrollView {
-                        VStack(spacing: 12) {
-                            CustomEditField(label: "Nombre del Medicamento / Insumo", text: $newItemName)
-                            CustomEditField(label: "Clave / SKU", text: $newItemCategory)
-                            CustomEditField(label: "Cantidad en Existencia", text: $newItemQty)
-                            CustomEditField(label: "Precio Unitario ($ MXN)", text: $newItemPrice)
+                        VStack(alignment: .leading, spacing: 16) {
+                            CustomEditField(label: "Nombre", text: $itemName)
+                            CustomEditField(label: "Clave o SKU", text: $itemSKU)
+                            CustomEditField(label: "Existencias", text: $itemStock)
+                            CustomEditField(label: "Precio de compra (MXN)", text: $itemBuyPrice)
+                            CustomEditField(label: "Precio de venta (MXN)", text: $itemSalePrice)
+                            CustomEditField(label: "Alerta de stock mínimo", text: $itemMinStock)
 
-                            SaveButton(isSaving: false) {
-                                if await addInventoryItem() {
-                                    showAddModal = false
+                            if let moduleError {
+                                Label(moduleError, systemImage: "exclamationmark.triangle.fill")
+                                    .font(.footnote)
+                                    .foregroundStyle(.orange)
+                            }
+
+                            SaveButton(isSaving: isSaving) {
+                                if await saveInventoryItem() {
+                                    showEditor = false
                                 }
                             }
                         }
                         .padding(20)
-                        .liquidGlassCard(cornerRadius: 22)
                     }
                 }
-                .padding(20)
+                .navigationTitle(editingItem == nil ? "Nuevo insumo" : "Editar insumo")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Cerrar") { showEditor = false }
+                            .tint(.nervePrimaryTeal)
+                    }
+                }
             }
+            .preferredColorScheme(.dark)
         }
-        .onAppear {
-            Task { await loadInventory() }
+        .alert("¿Eliminar este insumo?",
+               isPresented: $showDeleteConfirmation, presenting: pendingDeletion) { item in
+            Button("Eliminar", role: .destructive) {
+                Task { await deleteInventoryItem(item) }
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: { item in
+            Text("Se eliminará \(item.name ?? "el insumo") del inventario. Los movimientos históricos no deben borrarse.")
         }
+        .task { await loadInventory() }
     }
 
-    func loadInventory() async {
+    private func metricCell(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(Color.nerveTextMuted)
+            Text(value)
+                .font(.headline)
+                .foregroundStyle(.white)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(11)
+        .background(Color.white.opacity(0.05),
+                    in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func resetEditor() {
+        editingItem = nil
+        itemName = ""
+        itemSKU = ""
+        itemStock = "0"
+        itemBuyPrice = "0"
+        itemSalePrice = "0"
+        itemMinStock = "5"
+        moduleError = nil
+    }
+
+    private func prepareToEdit(_ item: InventoryItemModel) {
+        editingItem = item
+        itemName = item.name ?? ""
+        itemSKU = item.category ?? ""
+        itemStock = String(item.quantity ?? 0)
+        itemBuyPrice = String(item.purchasePrice ?? 0)
+        itemSalePrice = String(item.price ?? 0)
+        itemMinStock = String(item.minStock ?? 5)
+        moduleError = nil
+    }
+
+    @MainActor
+    private func loadInventory() async {
+        isLoading = true
+        defer { isLoading = false }
         do {
-            let res: [InventoryItemModel] = try await SupabaseManager.shared.request(
+            let rows: [InventoryItemModel] = try await SupabaseManager.shared.request(
                 endpoint: "inventory_items?order=name.asc"
             )
-            items = res
+            items = rows
             moduleError = nil
         } catch {
             moduleError = error.localizedDescription
         }
-        isLoading = false
     }
 
-    func addInventoryItem() async -> Bool {
-        guard !newItemName.trimmingCharacters(in: .whitespaces).isEmpty,
-              let qty = Int(newItemQty), qty >= 0,
-              let price = Double(newItemPrice), price >= 0 else {
-            moduleError = "Revisa nombre, existencia y precio del insumo."
+    @MainActor
+    private func saveInventoryItem() async -> Bool {
+        guard !isSaving else { return false }
+        guard !itemName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let qty = Int(itemStock), qty >= 0,
+              let minQty = Int(itemMinStock), minQty >= 0,
+              let purchasePrice = Double(itemBuyPrice.replacingOccurrences(of: ",", with: ".")),
+              let salePrice = Double(itemSalePrice.replacingOccurrences(of: ",", with: ".")),
+              purchasePrice.isFinite, purchasePrice >= 0,
+              salePrice.isFinite, salePrice >= 0 else {
+            moduleError = "Revisa el nombre, las existencias y los importes."
             return false
         }
-        let bodyObj: [String: Any] = [
-            "name": newItemName, "sku": newItemCategory,
-            "stock": qty, "sale_price": price, "purchase_price": 0,
-            "min_stock_alert": 5
+        isSaving = true
+        defer { isSaving = false }
+        let payload: [String: Any] = [
+            "name": itemName.trimmingCharacters(in: .whitespacesAndNewlines),
+            "sku": itemSKU.trimmingCharacters(in: .whitespacesAndNewlines),
+            "stock": qty,
+            "purchase_price": purchasePrice,
+            "sale_price": salePrice,
+            "min_stock_alert": minQty
         ]
         do {
-            let jsonData = try JSONSerialization.data(withJSONObject: bodyObj)
+            let body = try JSONSerialization.data(withJSONObject: payload)
+            let endpoint: String
+            let method: String
+            if let editingItem {
+                endpoint = "inventory_items?id=eq.\(editingItem.id)"
+                method = "PATCH"
+            } else {
+                endpoint = "inventory_items"
+                method = "POST"
+            }
             let _: [InventoryItemModel] = try await SupabaseManager.shared.request(
-                endpoint: "inventory_items", method: "POST", body: jsonData
+                endpoint: endpoint, method: method, body: body
             )
-            newItemName = ""
-            moduleError = nil
             await loadInventory()
             return true
         } catch {
             moduleError = error.localizedDescription
             return false
+        }
+    }
+
+    @MainActor
+    private func deleteInventoryItem(_ item: InventoryItemModel) async {
+        do {
+            try await SupabaseManager.shared.removeInventoryItem(id: item.id)
+            pendingDeletion = nil
+            await loadInventory()
+        } catch {
+            moduleError = error.localizedDescription
         }
     }
 }
