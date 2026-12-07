@@ -133,3 +133,27 @@ Se añadió edición de citas existentes desde el menú de tres puntos en la age
 - El código SwiftUI compiló con Xcode 27.2, destino iPhone 16 Pro Max. La instalación final y publicación del endpoint se documentan por separado.
 
 La paridad general todavía no es 100%: permanecen pendientes las integraciones y los módulos enumerados en las secciones anteriores.
+
+## 10. Continuación verificada en Mac mini — 7 de diciembre de 2026
+
+**Esta sección sustituye los estados provisionales de las secciones 8–9** respecto a compilación, instalación y despliegue.
+
+- Se restauró la conexión remota con Mac mini y se aplicó fast-forward al código de NERVE de la rama \`feature/self-hosted-backend\`. Se copiaron los archivos SwiftUI al proyecto nativo \`~/Desktop/NERVE/nerve_ios\`, con copia anterior en \`~/Desktop/NERVE/nerve-ios-backups/20261207_0812\`. No se tocaron otros proyectos.
+- Ajustes rediseñado, tarjeta de suscripción menos invasiva, Nerve AI retirado, visor PDFKit de recetas reales y edición/eliminación de inventario: **build nativo Xcode 27.2 satisfactorio**.
+- La API \`PATCH/DELETE /api/nerve/inventory/[id]\` se desplegó exclusivamente en \`nerve-autonomous-staging.service\`. La petición sin sesión obtuvo \`401\`.
+- El nuevo formulario de **reprogramación de Agenda** se compiló con Xcode 27.2, se subió a GitHub en el commit \`abd7543\` y se desplegó al mismo backend de NERVE. Validación \`PATCH\` sin sesión: \`401\`; salud HTTPS: \`200\`.
+- Pruebas SQL y HTTP sobre el PostgreSQL **nerve_dev**: aislamiento entre clínicas, reservas públicas, rechazo de empalmes, CRUD de inventario y validación, notas/prescripciones transaccionales, agenda y reprogramación, reportes. Todas las pruebas usadas en esta tanda pasaron y limpiaron los registros sintéticos. Estado posterior: **1 clínica, 0 pacientes, 0 citas**.
+- La app \`com.nervehealth.app\` se **instaló in situ** en el iPhone 16 Pro Max, finalmente usando transporte \`localNetwork\` (Wi‑Fi) en el segundo despliegue. La instalación concluyó correctamente; el lanzamiento remoto quedó esperando al teléfono y se canceló esa solicitud, por lo que **no equivale a una prueba manual de interfaz completada**. Abrir y recorrer la app manualmente cuando el teléfono esté desbloqueado.
+- El servicio existente y la web principal siguieron separados; hay backups VPS de \`.next\` y commit previo en \`/opt/nerve-backups/nerve-ios-parity-20261207\` y \`/opt/nerve-backups/nerve-agenda-20261207\`.
+
+### Pendientes que no deben marcarse como completados
+
+1. Comparación visual real en iPhone de Ajustes, PDF (incluida media carta) y formulario de reprogramación con la web.
+2. Pruebas de autenticación Google OAuth completo y notificaciones por Evolution API.
+3. Fotos públicas/galería y fotografías clínicas por QR; permisos y privacidad.
+4. Invitaciones de equipo con identidad Apple/Google, roles y cancelación de acceso.
+5. Conciliación de ingresos, cobros de cita, reparto de comisiones, suscripción y eventos de facturación reales.
+6. Migración de las páginas administrativas de web legacy desde consultas Supabase hacia la API PostgreSQL para conseguir datos sincronizados y paridad total.
+7. Auditoría de seguridad clínica y cumplimiento antes de operar con información de pacientes reales.
+
+**Estado objetivo no alcanzado:** tener cada función web operativa con la misma API en iOS y web; las capacidades enumeradas siguen siendo pendientes, aunque la actualización móvil y las operaciones esenciales de prueba estén implementadas.
