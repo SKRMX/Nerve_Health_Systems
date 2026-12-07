@@ -119,34 +119,26 @@ struct WebAdviseCard: View {
 struct PerfilView: View {
     @EnvironmentObject var authVM: AuthViewModel
     @StateObject private var storeKitVM = StoreKitManager.shared
-    @State private var selectedTab: Int = 0
     @State private var showSignOutAlert = false
     @State private var showDeleteAccountAlert = false
-
-    @State private var activeSheet: ActiveConfigSheet? = nil
+    @State private var activeSheet: ActiveConfigSheet?
 
     enum ActiveConfigSheet: Identifiable {
-        case doctorInfo
-        case whatsapp
-        case clinicInfo
-        case docCustomization
-        case prescriptionTemplate
-        case prescriptionPreview
-        case onlineLink
-        case publicProfile
-        case schedule
-        case socialLinks
-        case gallery
-        case teleconsulta
-        case paymentsBank
-        case appleSubscription
-        case inventory
-        case finances
-        case assistant
-        case reports
-        case team
+        case doctorInfo, whatsapp, clinicInfo, docCustomization
+        case prescriptionTemplate, prescriptionPreview, onlineLink
+        case publicProfile, schedule, socialLinks, gallery
+        case teleconsulta, paymentsBank, appleSubscription
+        case inventory, finances, reports, team
 
         var id: Int { hashValue }
+    }
+
+    private struct SettingEntry {
+        let icon: String
+        let title: String
+        let subtitle: String
+        let sheet: ActiveConfigSheet
+        var status: String? = nil
     }
 
     var body: some View {
@@ -155,426 +147,86 @@ struct PerfilView: View {
                 Color.nerveBackground.ignoresSafeArea()
 
                 ScrollView {
-                    VStack(spacing: 20) {
-                        if authVM.needsProfileSetup {
-                            Button {
-                                activeSheet = .doctorInfo
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: "person.crop.circle.badge.checkmark")
-                                        .font(.title2)
-                                        .foregroundColor(.nervePrimaryTeal)
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("Completa tu perfil profesional")
-                                            .font(.subheadline.bold())
-                                            .foregroundColor(.white)
-                                        Text("Agrega tu especialidad y datos del consultorio cuando quieras.")
-                                            .font(.caption)
-                                            .foregroundColor(.nerveTextMuted)
-                                            .multilineTextAlignment(.leading)
-                                    }
-                                    Spacer()
-                                    Image(systemName: "chevron.right")
-                                        .font(.caption.bold())
-                                        .foregroundColor(.nervePrimaryTeal)
-                                }
-                                .padding(16)
-                                .liquidGlassCard(cornerRadius: 18)
-                            }
-                            .buttonStyle(.plain)
-                        }
+                    VStack(alignment: .leading, spacing: 22) {
+                        profileHeader
+                        subscriptionSummary
 
-                        // Dynamic Profile Header Card with Doctor's Real Photo
-                        HStack(spacing: 16) {
-                            if let photoUrl = authVM.currentDoctor?.profilePhotoUrl, !photoUrl.isEmpty, let url = URL(string: photoUrl) {
-                                AsyncImage(url: url) { phase in
-                                    switch phase {
-                                    case .success(let img):
-                                        img.resizable().aspectRatio(contentMode: .fill)
-                                    default:
-                                        ZStack {
-                                            Circle().fill(Color.nervePrimaryDark)
-                                            Image(systemName: "person.crop.circle.fill")
-                                                .font(.system(size: 36))
-                                                .foregroundColor(.white)
-                                        }
-                                    }
-                                }
-                                .frame(width: 64, height: 64)
-                                .clipShape(Circle())
-                                .overlay(Circle().stroke(Color.nervePrimaryTeal, lineWidth: 2))
-                            } else {
-                                ZStack {
-                                    Circle()
-                                        .fill(Color.nervePrimaryDark)
-                                        .frame(width: 64, height: 64)
-                                    Image(systemName: "person.crop.circle.fill")
-                                        .font(.system(size: 40))
-                                        .foregroundColor(.white)
-                                }
-                                .overlay(Circle().stroke(Color.nervePrimaryTeal, lineWidth: 2))
-                            }
+                        settingsSection(
+                            "Consultorio",
+                            subtitle: "Identidad profesional y presencia pública",
+                            rows: [
+                                .init(icon: "person.text.rectangle", title: "Información del médico",
+                                      subtitle: "Especialidad, cédula y trayectoria", sheet: .doctorInfo),
+                                .init(icon: "cross.case", title: "Datos del consultorio",
+                                      subtitle: "Dirección, contacto y ubicación", sheet: .clinicInfo),
+                                .init(icon: "calendar.badge.clock", title: "Horarios de atención",
+                                      subtitle: "Días, duración de citas y descansos", sheet: .schedule),
+                                .init(icon: "link", title: "Enlace de reservas",
+                                      subtitle: "Publicar o desactivar la agenda", sheet: .onlineLink,
+                                      status: authVM.currentDoctor?.bookingEnabled == true ? "Activo" : nil),
+                                .init(icon: "person.crop.square", title: "Perfil público",
+                                      subtitle: "Presentación para tus pacientes", sheet: .publicProfile),
+                                .init(icon: "globe", title: "Redes sociales",
+                                      subtitle: "Enlaces de contacto y difusión", sheet: .socialLinks),
+                                .init(icon: "photo.on.rectangle", title: "Galería y fotografías",
+                                      subtitle: "Imágenes de tu página pública", sheet: .gallery)
+                            ]
+                        )
 
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(authVM.currentDoctor?.fullName ?? "Doctor")
-                                    .font(.headline)
-                                    .foregroundColor(.white)
-                                Text(authVM.currentDoctor?.specialty ?? "Médico Especialista")
-                                    .font(.subheadline)
-                                    .foregroundColor(.nervePrimaryTeal)
-                                Text(authVM.currentDoctor?.clinicName ?? "Consultorio Privado")
-                                    .font(.caption)
-                                    .foregroundColor(.nerveTextMuted)
-                            }
-                            Spacer()
-                        }
-                        .padding(20)
-                        .liquidGlassCard(cornerRadius: 22)
+                        settingsSection(
+                            "Recetas y documentos",
+                            subtitle: "La presentación profesional de tus recetas",
+                            rows: [
+                                .init(icon: "doc.text", title: "Personalización de documentos",
+                                      subtitle: "Membrete, firma y pie de página", sheet: .docCustomization),
+                                .init(icon: "slider.horizontal.3", title: "Formato de receta",
+                                      subtitle: "Plantilla y tamaño de papel", sheet: .prescriptionTemplate),
+                                .init(icon: "doc.richtext", title: "Vista previa de receta",
+                                      subtitle: "Documento PDF real, impresión y exportación", sheet: .prescriptionPreview)
+                            ]
+                        )
 
-                        // 🌟 Prominent Subscription Status & Legal Links Card (A Primera Vista)
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    HStack(spacing: 6) {
-                                        Text("ESTADO DE SUSCRIPCIÓN")
-                                            .font(.caption2).bold()
-                                            .foregroundColor(.nerveTextMuted)
-                                        Text(storeKitVM.isSubscribed ? "● SUSCRIPCIÓN ACTIVA" : "● SIN PLAN VERIFICADO")
-                                            .font(.system(size: 10, weight: .bold))
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
-                                            .background(storeKitVM.isSubscribed ? Color.green.opacity(0.2) : Color.nervePrimaryTeal.opacity(0.2))
-                                            .foregroundColor(storeKitVM.isSubscribed ? .green : .nervePrimaryTeal)
-                                            .cornerRadius(6)
-                                    }
-                                    Text(storeKitVM.subscriptionTierName)
-                                        .font(.headline).bold().foregroundColor(.white)
-                                }
-                                Spacer()
-                                Image(systemName: "apple.logo")
-                                    .font(.system(size: 28))
-                                    .foregroundColor(.white)
-                            }
+                        settingsSection(
+                            "Gestión del consultorio",
+                            subtitle: "Herramientas para el trabajo diario",
+                            rows: [
+                                .init(icon: "video", title: "Teleconsulta",
+                                      subtitle: "Modalidad y tarifas", sheet: .teleconsulta),
+                                .init(icon: "message", title: "WhatsApp y recordatorios",
+                                      subtitle: "Conexión pendiente de Evolution API", sheet: .whatsapp),
+                                .init(icon: "shippingbox", title: "Inventario",
+                                      subtitle: "Existencias y precios de insumos", sheet: .inventory),
+                                .init(icon: "chart.bar.doc.horizontal", title: "Finanzas",
+                                      subtitle: "Gastos y movimientos registrados", sheet: .finances),
+                                .init(icon: "chart.xyaxis.line", title: "Reportes",
+                                      subtitle: "Citas y productividad por médico", sheet: .reports),
+                                .init(icon: "person.3", title: "Equipo y permisos",
+                                      subtitle: "Médicos y personal del consultorio", sheet: .team)
+                            ]
+                        )
 
-                            HStack(spacing: 12) {
-                                HStack(spacing: 5) {
-                                    Image(systemName: "calendar.badge.clock")
-                                        .foregroundColor(.nervePrimaryTeal)
-                                    Text("Próxima renovación:")
-                                        .foregroundColor(.nerveTextMuted)
-                                    Text(calculateNextRenewalDate())
-                                        .bold().foregroundColor(.white)
-                                }
-                                .font(.caption)
+                        settingsSection(
+                            "Cuenta y facturación",
+                            subtitle: "Planes y preferencias de cobro",
+                            rows: [
+                                .init(icon: "creditcard", title: "Plan de NERVE",
+                                      subtitle: "Suscripción y compras verificadas", sheet: .appleSubscription),
+                                .init(icon: "banknote", title: "Preferencias de pago",
+                                      subtitle: "Importes y modalidades disponibles", sheet: .paymentsBank)
+                            ]
+                        )
 
-                                Spacer()
-
-                                Text(storeKitVM.isTestStore ? "Entorno de pruebas" : (storeKitVM.isSubscribed ? "Plan verificado" : "Sin compra activa"))
-                                    .font(.caption2).bold()
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(Color.cyan.opacity(0.15))
-                                    .foregroundColor(.cyan)
-                                    .cornerRadius(8)
-                            }
-
-                            Divider().background(Color.nerveBorderSlate)
-
-                            // Botones de Acción y Términos EULA / Privacidad a Primera Vista
-                            HStack(spacing: 10) {
-                                Button(action: { activeSheet = .appleSubscription }) {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "creditcard.fill")
-                                        Text("Gestionar Plan")
-                                    }
-                                    .font(.caption).bold()
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .background(Color.white)
-                                    .foregroundColor(.black)
-                                    .cornerRadius(10)
-                                }
-
-                                Spacer()
-
-                                Button(action: {
-                                    if let url = URL(string: "https://nervehealthsystems.com/legal/privacidad") {
-                                        UIApplication.shared.open(url)
-                                    }
-                                }) {
-                                    HStack(spacing: 3) {
-                                        Image(systemName: "shield.fill")
-                                        Text("Privacidad")
-                                    }
-                                    .font(.caption2).bold()
-                                    .foregroundColor(.nervePrimaryTeal)
-                                    .underline()
-                                }
-
-                                Button(action: {
-                                    if let url = URL(string: "https://nervehealthsystems.com/legal/terminos") {
-                                        UIApplication.shared.open(url)
-                                    }
-                                }) {
-                                    HStack(spacing: 3) {
-                                        Image(systemName: "doc.text.fill")
-                                        Text("Términos EULA")
-                                    }
-                                    .font(.caption2).bold()
-                                    .foregroundColor(.nervePrimaryTeal)
-                                    .underline()
-                                }
-                            }
-                        }
-                        .padding(16)
-                        .liquidGlassCard(cornerRadius: 22)
-
-                        // 4 Main Category Tabs
-                        Picker("Categorías de Configuración", selection: $selectedTab) {
-                            Text("Recetas & Médico").tag(0)
-                            Text("Agenda & Perfil").tag(1)
-                            Text("Teleconsulta & Pagos").tag(2)
-                            Text("Módulos & Clínica").tag(3)
-                        }
-                        .pickerStyle(.segmented)
-                        .padding(.horizontal, 4)
-
-                        // TAB 1: Recetas y Consultorio
-                        if selectedTab == 0 {
-                            VStack(spacing: 12) {
-                                Button(action: { activeSheet = .doctorInfo }) {
-                                    SettingsTile(icon: "person.text.rectangle.fill", title: "Información del Médico")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .whatsapp }) {
-                                    SettingsTile(icon: "message.fill", title: "Notificaciones por WhatsApp")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .clinicInfo }) {
-                                    SettingsTile(icon: "building.2.fill", title: "Consultorio / Clínica")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .docCustomization }) {
-                                    SettingsTile(icon: "doc.richtext.fill", title: "Personalización de Documentos")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .prescriptionTemplate }) {
-                                    SettingsTile(icon: "slider.horizontal.3", title: "Plantilla de Receta")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .prescriptionPreview }) {
-                                    SettingsTile(icon: "eye.fill", title: "Vista Previa de Receta")
-                                }
-                            }
-                            .padding(16)
-                            .liquidGlassCard(cornerRadius: 22)
-                        }
-
-                        // TAB 2: Agenda Online y Perfil Público
-                        else if selectedTab == 1 {
-                            VStack(spacing: 12) {
-                                Button(action: { activeSheet = .onlineLink }) {
-                                    SettingsTile(icon: "link", title: "Enlace de Reserva Online")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .publicProfile }) {
-                                    SettingsTile(icon: "person.crop.square.fill", title: "Perfil Público & Foto de Perfil")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .schedule }) {
-                                    SettingsTile(icon: "clock.fill", title: "Horarios de Atención & Comida")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .socialLinks }) {
-                                    SettingsTile(icon: "globe", title: "Redes Sociales y Enlaces Externos")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .gallery }) {
-                                    SettingsTile(icon: "photo.on.rectangle.angled", title: "Galería de Imágenes y Flyers")
-                                }
-                            }
-                            .padding(16)
-                            .liquidGlassCard(cornerRadius: 22)
-                        }
-
-                        // TAB 3: Teleconsulta y Pagos
-                        else if selectedTab == 2 {
-                            VStack(spacing: 12) {
-                                Button(action: { activeSheet = .teleconsulta }) {
-                                    SettingsTile(icon: "video.fill", title: "Teleconsulta Médica (Videollamadas)")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .paymentsBank }) {
-                                    SettingsTile(icon: "creditcard.fill", title: "Depósito Directo (Stripe & Banco)")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .appleSubscription }) {
-                                    SettingsTile(icon: "apple.logo", title: "Planes y suscripciones NERVE")
-                                }
-                            }
-                            .padding(16)
-                            .liquidGlassCard(cornerRadius: 22)
-                        }
-
-                        // TAB 4: Módulos y Herramientas (Inventario, Finanzas, Asistente AI, Reportes, Equipo)
-                        else {
-                            VStack(spacing: 12) {
-                                Button(action: { activeSheet = .inventory }) {
-                                    SettingsTile(icon: "shippingbox.fill", title: "Inventario & Stock de Medicamentos")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .finances }) {
-                                    SettingsTile(icon: "dollarsign.circle.fill", title: "Finanzas e Ingresos del Consultorio")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .assistant }) {
-                                    SettingsTile(icon: "sparkles", title: "Asistente Médico NERVE AI")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .reports }) {
-                                    SettingsTile(icon: "chart.bar.xaxis", title: "Reportes y Métricas de la Clínica")
-                                }
-                                Divider().background(Color.nerveBorderSlate)
-
-                                Button(action: { activeSheet = .team }) {
-                                    SettingsTile(icon: "person.3.fill", title: "Equipo y Colaboradores")
-                                }
-                            }
-                            .padding(16)
-                            .liquidGlassCard(cornerRadius: 22)
-                        }
-
-                        // Nerve AI Assistant Highlight Card
-                        Button(action: { activeSheet = .assistant }) {
-                            HStack(spacing: 14) {
-                                ZStack {
-                                    Circle()
-                                        .fill(
-                                            LinearGradient(
-                                                colors: [.nerveAccentViolet, .nervePrimaryDark],
-                                                startPoint: .topLeading,
-                                                endPoint: .bottomTrailing
-                                            )
-                                        )
-                                        .frame(width: 44, height: 44)
-
-                                    Image(systemName: "sparkles")
-                                        .font(.system(size: 20))
-                                        .foregroundColor(.white)
-                                }
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Text("Nerve AI")
-                                            .font(.headline)
-                                            .fontWeight(.bold)
-                                            .foregroundColor(.white)
-
-                                        Text("Nuevo")
-                                            .font(.caption2)
-                                            .bold()
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
-                                            .background(Color.nervePrimaryTeal.opacity(0.25))
-                                            .foregroundColor(.nervePrimaryTeal)
-                                            .cornerRadius(6)
-                                    }
-
-                                    Text("Tu asistente clínico inteligente")
-                                        .font(.caption)
-                                        .foregroundColor(.nerveTextMuted)
-                                }
-
-                                Spacer()
-
-                                Image(systemName: "chevron.right")
-                                    .font(.caption2)
-                                    .foregroundColor(.nerveTextMuted)
-                            }
-                            .padding(16)
-                            .liquidGlassCard(cornerRadius: 20)
-                        }
-
-                        // Sign Out Button
-                        Button(action: { showSignOutAlert = true }) {
-                            HStack {
-                                Image(systemName: "rectangle.portrait.and.arrow.right")
-                                    .font(.system(size: 18))
-                                Text("Cerrar Sesión")
-                                    .fontWeight(.bold)
-                            }
-                            .foregroundColor(.nerveStatusRed)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
-                            .background(Color.nerveStatusRed.opacity(0.12))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .stroke(Color.nerveStatusRed.opacity(0.3), lineWidth: 1)
-                            )
-                            .cornerRadius(16)
-                        }
-                        .padding(.top, 10)
-
-
-                        // Account Deletion & Privacy Policy Links (Apple App Store Mandatory Guideline 5.1.1)
-                        VStack(spacing: 10) {
-                            Button(action: { showDeleteAccountAlert = true }) {
-                                HStack {
-                                    Image(systemName: "trash.fill")
-                                        .font(.system(size: 13))
-                                    Text("Solicitar Eliminación de Cuenta & Datos")
-                                        .font(.caption).bold()
-                                }
-                                .foregroundColor(.nerveStatusRed.opacity(0.8))
-                            }
-
-                            HStack(spacing: 12) {
-                                Button(action: {
-                                    if let url = URL(string: "https://nervehealthsystems.com/legal/privacidad") {
-                                        UIApplication.shared.open(url)
-                                    }
-                                }) {
-                                    Text("Política de Privacidad")
-                                        .font(.caption2)
-                                        .foregroundColor(.nervePrimaryTeal)
-                                        .underline()
-                                }
-
-                                Text("•").foregroundColor(.nerveTextMuted)
-
-                                Button(action: {
-                                    if let url = URL(string: "https://nervehealthsystems.com/legal/terminos") {
-                                        UIApplication.shared.open(url)
-                                    }
-                                }) {
-                                    Text("Términos del Servicio")
-                                        .font(.caption2)
-                                        .foregroundColor(.nervePrimaryTeal)
-                                        .underline()
-                                }
-                            }
-                        }
-                        .padding(.top, 4)
-                        .padding(.bottom, 12)
+                        accountFooter
                     }
-                    .padding()
+                    .padding(.horizontal, 18)
+                    .padding(.top, 12)
+                    // The main tab bar floats above the scroll view.
+                    .padding(.bottom, 125)
                 }
+                .scrollIndicators(.hidden)
             }
             .navigationTitle("Configuración")
+            .navigationBarTitleDisplayMode(.large)
             .sheet(item: $activeSheet) { sheet in
                 switch sheet {
                 case .doctorInfo: DoctorInfoSheet().environmentObject(authVM)
@@ -587,34 +239,279 @@ struct PerfilView: View {
                 case .publicProfile: PublicProfileSheet().environmentObject(authVM)
                 case .schedule: ScheduleConfigSheet().environmentObject(authVM)
                 case .socialLinks: SocialLinksSheet().environmentObject(authVM)
-                case .gallery: GalleryConfigSheet()
+                case .gallery: GalleryConfigSheet().environmentObject(authVM)
                 case .teleconsulta: TeleconsultaConfigSheet().environmentObject(authVM)
                 case .paymentsBank: PaymentsBankSheet().environmentObject(authVM)
                 case .appleSubscription: AppleSubscriptionSheet().environmentObject(storeKitVM)
                 case .inventory: InventoryConfigSheet().environmentObject(authVM)
                 case .finances: FinancesConfigSheet().environmentObject(authVM)
-                case .assistant: AssistantAIConsultSheet()
                 case .reports: ReportsConfigSheet().environmentObject(authVM)
                 case .team: TeamConfigSheet().environmentObject(authVM)
                 }
             }
-            .confirmationDialog("¿Cerrar sesión?", isPresented: $showSignOutAlert, titleVisibility: .visible) {
-                Button("Cerrar Sesión", role: .destructive) { authVM.signOut() }
+            .confirmationDialog(
+                "¿Cerrar sesión?",
+                isPresented: $showSignOutAlert, titleVisibility: .visible
+            ) {
+                Button("Cerrar sesión", role: .destructive) { authVM.signOut() }
                 Button("Cancelar", role: .cancel) {}
             }
-            .confirmationDialog("¿Solicitar Eliminación de Cuenta?", isPresented: $showDeleteAccountAlert, titleVisibility: .visible) {
-                Button("Eliminar mi Cuenta y Datos", role: .destructive) {
-                    authVM.signOut()
+            .confirmationDialog(
+                "Solicitar eliminación de cuenta",
+                isPresented: $showDeleteAccountAlert, titleVisibility: .visible
+            ) {
+                Button("Contactar a soporte") {
+                    if let url = URL(string:
+                        "mailto:soporte@nervehealthsystems.com?subject=Solicitud%20de%20eliminacion%20de%20cuenta%20NERVE") {
+                        UIApplication.shared.open(url)
+                    }
                 }
+                Button("Cancelar", role: .cancel) {}
             } message: {
-                Text("Al confirmar, se iniciará el proceso de eliminación permanente de tu cuenta y los datos registrados de tu consultorio.")
+                Text("Se abrirá tu correo para solicitar la eliminación. Esto no elimina automáticamente la cuenta ni los expedientes. La eliminación dentro de la app sigue pendiente de implementación.")
             }
         }
     }
 
-    func calculateNextRenewalDate() -> String {
-        guard let expiration = storeKitVM.expirationDate else { return "No disponible" }
-        return expiration.formatted(date: .abbreviated, time: .omitted)
+    private var profileHeader: some View {
+        Button { activeSheet = .doctorInfo } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle()
+                        .fill(Color.nervePrimaryTeal.opacity(0.17))
+                        .frame(width: 56, height: 56)
+
+                    if let path = authVM.currentDoctor?.profilePhotoUrl,
+                       let url = URL(string: path), !path.isEmpty {
+                        AsyncImage(url: url) { image in
+                            image.resizable().scaledToFill()
+                        } placeholder: {
+                            Image(systemName: "person.crop.circle")
+                                .font(.system(size: 27, weight: .light))
+                                .foregroundStyle(Color.nervePrimaryTeal)
+                        }
+                        .frame(width: 55, height: 55)
+                        .clipShape(Circle())
+                    } else {
+                        Image(systemName: "person.crop.circle")
+                            .font(.system(size: 27, weight: .light))
+                            .foregroundStyle(Color.nervePrimaryTeal)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(authVM.currentDoctor?.fullName ?? "Perfil profesional")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(2)
+                    Text(authVM.currentDoctor?.specialty ?? "Completa tu especialidad")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.nervePrimaryTeal)
+                        .lineLimit(1)
+                    Text(authVM.currentDoctor?.clinicName ?? "Mi consultorio")
+                        .font(.caption)
+                        .foregroundStyle(Color.nerveTextMuted)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.nerveTextMuted)
+            }
+            .padding(17)
+            .background(Color.white.opacity(0.055),
+                        in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 19, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.09), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Editar perfil profesional")
+    }
+
+    private var subscriptionSummary: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark.shield")
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(Color.nervePrimaryTeal)
+                    .frame(width: 42, height: 42)
+                    .background(Color.nervePrimaryTeal.opacity(0.13),
+                                in: RoundedRectangle(cornerRadius: 12))
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Plan y suscripción")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                    Text(storeKitVM.isSubscribed
+                         ? storeKitVM.subscriptionTierName
+                         : "No hay una suscripción activa verificada")
+                        .font(.caption)
+                        .foregroundStyle(Color.nerveTextMuted)
+                }
+                Spacer()
+            }
+
+            if storeKitVM.isSubscribed {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                    Text("Suscripción verificada")
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.nervePrimaryTeal)
+
+                if let expiration = storeKitVM.expirationDate {
+                    Text("Vigencia hasta \(expiration.formatted(date: .abbreviated, time: .omitted))")
+                        .font(.caption)
+                        .foregroundStyle(Color.nerveTextMuted)
+                }
+            } else {
+                Text("Puedes configurar tu consultorio durante las pruebas. El cobro y la renovación solo se mostrarán cuando estén verificados.")
+                    .font(.caption)
+                    .foregroundStyle(Color.nerveTextMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack {
+                if storeKitVM.isTestStore {
+                    Label("Entorno de pruebas", systemImage: "hammer")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Color.nerveTextMuted)
+                }
+                Spacer()
+                Button {
+                    activeSheet = .appleSubscription
+                } label: {
+                    HStack(spacing: 5) {
+                        Text("Ver planes")
+                        Image(systemName: "arrow.up.right")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.nervePrimaryTeal)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(17)
+        .background(
+            LinearGradient(
+                colors: [
+                    Color(red: 0.10, green: 0.18, blue: 0.23).opacity(0.88),
+                    Color(red: 0.075, green: 0.10, blue: 0.16)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 19, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 19, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+        }
+    }
+
+    private func settingsSection(
+        _ title: String,
+        subtitle: String,
+        rows: [SettingEntry]
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(Color.nerveTextMuted)
+            }
+            .padding(.horizontal, 4)
+
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, item in
+                    Button { activeSheet = item.sheet } label: {
+                        HStack(spacing: 13) {
+                            Image(systemName: item.icon)
+                                .font(.system(size: 17, weight: .medium))
+                                .foregroundStyle(Color.nervePrimaryTeal)
+                                .frame(width: 32, height: 32)
+                                .background(Color.nervePrimaryTeal.opacity(0.10),
+                                            in: RoundedRectangle(cornerRadius: 9))
+
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(item.title)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(.white)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(item.subtitle)
+                                    .font(.caption)
+                                    .foregroundStyle(Color.nerveTextMuted)
+                                    .lineLimit(2)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+
+                            if let status = item.status {
+                                Text(status)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Color.nervePrimaryTeal)
+                            }
+
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(Color.nerveTextMuted.opacity(0.75))
+                        }
+                        .contentShape(Rectangle())
+                        .padding(.horizontal, 15)
+                        .padding(.vertical, 13)
+                    }
+                    .buttonStyle(.plain)
+
+                    if index != rows.count - 1 {
+                        Divider()
+                            .overlay(Color.white.opacity(0.035))
+                            .padding(.leading, 60)
+                    }
+                }
+            }
+            .background(Color.white.opacity(0.045),
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.07), lineWidth: 1)
+            }
+        }
+    }
+
+    private var accountFooter: some View {
+        VStack(spacing: 16) {
+            Button { showSignOutAlert = true } label: {
+                Label("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.nerveStatusRed)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .background(Color.nerveStatusRed.opacity(0.07),
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .buttonStyle(.plain)
+
+            Button { showDeleteAccountAlert = true } label: {
+                Text("Solicitar eliminación de cuenta y datos")
+                    .font(.caption)
+                    .foregroundStyle(Color.nerveStatusRed.opacity(0.85))
+            }
+            .buttonStyle(.plain)
+
+            HStack(spacing: 18) {
+                Link("Privacidad", destination: URL(string:
+                    "https://nervehealthsystems.com/legal/privacidad")!)
+                Link("Términos de uso", destination: URL(string:
+                    "https://nervehealthsystems.com/legal/terminos")!)
+            }
+            .font(.caption)
+            .foregroundStyle(Color.nerveTextMuted)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 4)
     }
 }
 
@@ -2015,27 +1912,6 @@ struct FinancesConfigSheet: View {
         } catch {
             moduleError = error.localizedDescription
             return false
-        }
-    }
-}
-
-// MARK: - 10. Asistente Médico NERVE AI
-struct AssistantAIConsultSheet: View {
-    @Environment(\.dismiss) var dismiss
-
-    var body: some View {
-        SheetContainer(title: "Asistente Médico NERVE AI", dismiss: dismiss) {
-            VStack(alignment: .leading, spacing: 18) {
-                Label("Integración pendiente", systemImage: "sparkles.rectangle.stack")
-                    .font(.headline)
-                    .foregroundColor(.nervePrimaryTeal)
-                Text("El asistente no tiene todavía un servicio de IA clínica verificado en el nuevo backend. Se ha deshabilitado la generación simulada de respuestas, diagnósticos y recomendaciones de medicamentos.")
-                    .font(.subheadline)
-                    .foregroundColor(.white)
-                Text("Agenda, expedientes, recetas y el resto de los módulos seguirán funcionando de manera independiente. Aquí se habilitará el asistente cuando exista un servicio real, controles de privacidad y pruebas clínicas.")
-                    .font(.footnote)
-                    .foregroundColor(.nerveTextMuted)
-            }
         }
     }
 }
