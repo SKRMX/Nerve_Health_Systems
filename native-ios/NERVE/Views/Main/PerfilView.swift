@@ -539,9 +539,9 @@ struct PerfilView: View {
 
             HStack(spacing: 18) {
                 Link("Privacidad", destination: URL(string:
-                    "https://nervehealthsystems.com/legal/privacidad")!)
+                    "https://app.nervehealthsystems.com/legal/privacidad")!)
                 Link("Términos de uso", destination: URL(string:
-                    "https://nervehealthsystems.com/legal/terminos")!)
+                    "https://app.nervehealthsystems.com/legal/terminos")!)
             }
             .font(.caption)
             .foregroundStyle(Color.nerveTextMuted)
@@ -633,13 +633,13 @@ struct WhatsAppNotifSheet: View {
                         .foregroundColor(.nerveTextMuted)
 
                     Button(action: {
-                        if let url = URL(string: "https://nervehealthsystems.com/dashboard/configuracion") {
+                        if let url = URL(string: "https://app.nervehealthsystems.com/autonomous-dashboard/configuracion") {
                             UIApplication.shared.open(url)
                         }
                     }) {
                         HStack {
                             Image(systemName: "safari.fill")
-                            Text("Abrir NERVE Web (nervehealthsystems.com)")
+                            Text("Abrir NERVE Web (app.nervehealthsystems.com)")
                                 .font(.caption).bold()
                         }
                         .padding(.horizontal, 12)
@@ -954,13 +954,13 @@ struct OnlineLinkSheet: View {
 
     var serverDomainLink: String {
         let cleanSlug = slug.isEmpty ? "tu-nombre" : slug
-        return "https://nervehealthsystems.com/autonomous-doctor/\(cleanSlug)"
+        return "https://app.nervehealthsystems.com/autonomous-doctor/\(cleanSlug)"
     }
 
     var body: some View {
         SheetContainer(title: "Enlace de Reserva Online", dismiss: dismiss) {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Tu página de reserva pública NERVE (base de pruebas):")
+                Text("Tu página de reserva pública NERVE:")
                     .font(.caption).foregroundColor(.nerveTextMuted)
 
                 HStack {
@@ -1539,10 +1539,13 @@ struct AppleSubscriptionSheet: View {
                             .foregroundColor(.nerveTextMuted)
                     } else {
                         ForEach(storeKitVM.products, id: \.identifier) { product in
+                            let annual = product.identifier.localizedCaseInsensitiveContains("annual")
                             SubscriptionOptionCard(
                                 title: product.storeProduct.localizedTitle,
-                                priceText: product.storeProduct.localizedPriceString + " / mes",
-                                periodText: storeKitVM.isTestStore ? "Simulación mensual, sin cargo" : "Renovación automática",
+                                priceText: product.storeProduct.localizedPriceString + (annual ? " / año" : " / mes"),
+                                periodText: storeKitVM.isTestStore
+                                    ? (annual ? "Simulación anual, sin cargo" : "Simulación mensual, sin cargo")
+                                    : (annual ? "Renovación anual automática" : "Renovación mensual automática"),
                                 isSelected: selectedProductId == product.identifier
                             ) {
                                 selectedProductId = product.identifier
@@ -1553,7 +1556,7 @@ struct AppleSubscriptionSheet: View {
 
                 PlanFeatureRow(title: "Agenda y pacientes básicos", value: "Sin pago")
                 PlanFeatureRow(title: "Notas y recetas básicas", value: "Sin pago")
-                PlanFeatureRow(title: "Herramientas avanzadas", value: "En definición")
+                PlanFeatureRow(title: "Plan Clínica", value: "Hasta 10 médicos activos")
 
                 Text("Las condiciones definitivas del plan gratuito y de los complementos premium están en revisión. El acceso a la información clínica existente no dependerá de pagar una suscripción.")
                     .font(.caption)
@@ -1619,13 +1622,14 @@ struct AppleSubscriptionSheet: View {
                     Text("• Puedes administrar o cancelar tu suscripción en cualquier momento accediendo a la configuración de tu cuenta de App Store tras realizar la compra.")
                         .font(.system(size: 10)).foregroundColor(.nerveTextMuted)
 
-                    HStack(spacing: 16) {
-                        Link("Términos de Uso (EULA)", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
-                            .font(.caption2).bold().foregroundColor(.cyan)
-
-                        Link("Política de Privacidad", destination: URL(string: "https://nervehealthsystems.com/legal/privacidad")!)
-                            .font(.caption2).bold().foregroundColor(.cyan)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Link("Términos de uso de NERVE", destination: URL(string: "https://app.nervehealthsystems.com/legal/terminos")!)
+                        Link("Política de privacidad", destination: URL(string: "https://app.nervehealthsystems.com/legal/privacidad")!)
+                        Link("Contrato de licencia estándar de Apple (EULA)", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
+                        Link("Gestionar o cancelar suscripción", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
                     }
+                    .font(.caption2.bold())
+                    .foregroundColor(.cyan)
                     .padding(.top, 4)
                 }
             }
@@ -2398,7 +2402,7 @@ struct TeamConfigSheet: View {
     var body: some View {
         SheetContainer(title: "Equipo y Colaboradores", dismiss: dismiss) {
             VStack(alignment: .leading, spacing: 14) {
-                WebAdviseCard(message: "Para dar de alta nuevos médicos, gestionar permisos de recepción y roles del equipo, ingresa a la versión web de PC en nervehealthsystems.com")
+                WebAdviseCard(message: "Para dar de alta nuevos médicos, gestionar permisos de recepción y roles del equipo, ingresa al portal web en app.nervehealthsystems.com")
 
                 Text("Personal Médico y Administrativo").font(.caption).foregroundColor(.nerveTextMuted)
 

@@ -23,6 +23,10 @@ test("Plans stay available from Profile and never claim basic medical data is pa
   assert.match(profile, /Agenda y pacientes básicos", value: "Sin pago"/);
   assert.match(profile, /Notas y recetas básicas", value: "Sin pago"/);
   assert.match(profile, /Las condiciones definitivas del plan gratuito/);
+  assert.match(profile, /Hasta 10 médicos activos/);
+  assert.match(profile, /annual/);
+  assert.match(profile, /Gestionar o cancelar suscripción/);
+  assert.match(profile, /https:\/\/app\.nervehealthsystems\.com\/legal\/privacidad/);
 });
 
 test("No fake subscription expiration alarms threaten access to medical records", () => {

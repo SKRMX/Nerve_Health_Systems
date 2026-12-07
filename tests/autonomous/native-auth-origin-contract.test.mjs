@@ -10,6 +10,8 @@ test("NERVE iOS supplies the trusted first-party Origin for auth mutations", () 
 
   assert.match(native, /path\.hasPrefix\("\/api\/nerve\/auth\/"\) && method != "GET"/);
   assert.match(native, /req\.setValue\(apiBaseUrl, forHTTPHeaderField: "Origin"\)/);
+  assert.match(native, /https:\/\/app\.nervehealthsystems\.com/);
+  assert.doesNotMatch(native, /let apiBaseUrl = "https:\/\/nervehealthsystems\.com"/);
   assert.match(backend, /trustedOrigins:\s*\[baseURL,/);
   assert.doesNotMatch(backend, /disableCSRFCheck:\s*true/);
   assert.doesNotMatch(backend, /disableOriginCheck:\s*true/);

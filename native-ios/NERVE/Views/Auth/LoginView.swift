@@ -182,8 +182,8 @@ struct LoginView: View {
             }
 
             HStack(spacing: 30) {
-                Link("Privacidad", destination: URL(string: "https://nervehealthsystems.com/legal/privacidad")!)
-                Link("Términos de uso", destination: URL(string: "https://nervehealthsystems.com/legal/terminos")!)
+                Link("Privacidad", destination: URL(string: "https://app.nervehealthsystems.com/legal/privacidad")!)
+                Link("Términos de uso", destination: URL(string: "https://app.nervehealthsystems.com/legal/terminos")!)
             }
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(.white.opacity(0.58))

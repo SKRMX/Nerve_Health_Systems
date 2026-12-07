@@ -46,10 +46,10 @@ final class SupabaseManager {
     let apiBaseUrl = "http://localhost:3001"
     #else
     // Physical devices authenticate over TLS against NERVE's isolated HTTPS API.
-    let apiBaseUrl = "https://nervehealthsystems.com"
+    let apiBaseUrl = "https://app.nervehealthsystems.com"
     #endif
     #else
-    let apiBaseUrl = "https://nervehealthsystems.com"
+    let apiBaseUrl = "https://app.nervehealthsystems.com"
     #endif
 
     private let service = "com.nervehealth.app.betterauth.v1"
