@@ -107,9 +107,15 @@ final class AuthViewModel: ObservableObject {
     }
 
     func loadDoctorProfileAsync(email: String? = nil) async {
-        currentDoctor = await doctorProfile()
-        needsProfileSetup = (currentDoctor?.specialty ?? "").isEmpty
-            || (currentDoctor?.licenseNumber ?? "").isEmpty
+        do {
+            let profile = try await doctorProfile()
+            currentDoctor = profile
+            needsProfileSetup = (profile.specialty ?? "").isEmpty
+                || (profile.licenseNumber ?? "").isEmpty
+        } catch {
+            // Do not overwrite a valid profile after a transient API error.
+            errorMessage = error.localizedDescription
+        }
     }
 
     func updateAnyDoctorProfile(payload: [String: Any]) async -> Bool {
