@@ -22,6 +22,6 @@
 - Clave exclusiva NERVE; no modifica claves de Rewindrive ni Apordia.
 
 ## Configuración de NERVE en VPS
-El portal autónomo `https://app.nervehealthsystems.com` continúa activo. Los proveedores permanecen deshabilitados hasta instalar las variables de Google y Apple en `/var/www/nerve-autonomous/.env.production` y reiniciar **únicamente** `nerve-autonomous` (PM2). La transferencia segura de claves requiere autorización en el control de revisión de la conexión remota. Comprobar con `GET /api/nerve/auth-capabilities` y flujos OAuth con retorno de sesión.
+El portal autónomo `https://app.nervehealthsystems.com` continúa activo. Google y Apple ya están configurados en `/var/www/nerve-autonomous/.env.production`, y se recompiló/reinició **únicamente** `nerve-autonomous` (PM2). `GET /api/nerve/auth-capabilities` responde `{"google":true,"apple":true}`. Ambas solicitudes OAuth inician correctamente y usan callbacks registrados, cookies Secure y HttpOnly. **Pendiente**: validar consentimiento, retorno real, sesión, cierre de sesión y registro en navegador para cuentas reales. Las copias temporales de claves fueron eliminadas del VPS, y la clave SSH temporal fue revocada.
 
 No activar productos/cobros ni tocar `nerve-core`, `nerve-api`, bases de datos antiguas ni otros proyectos. Al concluir, revocar la clave SSH temporal NERVE de la máquina remota y limpiar sus archivos privados temporales.
