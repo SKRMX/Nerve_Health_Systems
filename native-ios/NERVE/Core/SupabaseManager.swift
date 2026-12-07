@@ -45,7 +45,8 @@ final class SupabaseManager {
     #if targetEnvironment(simulator)
     let apiBaseUrl = "http://localhost:3001"
     #else
-    let apiBaseUrl = "http://192.168.1.65:3001"
+    // Physical devices authenticate over TLS against NERVE's isolated HTTPS API.
+    let apiBaseUrl = "https://nervehealthsystems.com"
     #endif
     #else
     let apiBaseUrl = "https://nervehealthsystems.com"

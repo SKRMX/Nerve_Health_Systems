@@ -68,6 +68,17 @@ export const auth = betterAuth({
         clientSecret: await generateAppleSecret(),
         ...(appleAppBundleId ? { appBundleIdentifier: appleAppBundleId } : {}),
       }),
+    } : appleAppBundleId ? {
+      // Native Apple sign-in uses an identity token signed by Apple, not
+      // the web authorization-code exchange. Better Auth verifies Apple's
+      // JWKS, issuer, bundle-ID audience, expiry and request nonce.
+      // An empty clientSecret intentionally disables web OAuth redirects
+      // until NERVE's own Services ID and signing key are configured.
+      apple: {
+        clientId: appleAppBundleId,
+        appBundleIdentifier: appleAppBundleId,
+        clientSecret: "",
+      },
     } : {}),
   },
   trustedOrigins: [baseURL,"https://appleid.apple.com"],
