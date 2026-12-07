@@ -1,14 +1,17 @@
 "use client";
 import { useCallback,useEffect,useState } from "react";
 import { authClient } from "@/lib/autonomous/auth-client";
+import Link from "next/link";
 
 type Clinic={id:string;name:string;subscription_tier:string};
+type Plan={name:string;tier:"free"|"professional"|"clinic"};
 type Profile={id:string;first_name:string;last_name:string;role:string};
 type Patient={id:string;first_name:string;last_name:string;phone:string|null;created_at:string};
 
 export default function AutonomousDashboard(){
   const [profile,setProfile]=useState<Profile|null>(null);
   const [clinic,setClinic]=useState<Clinic|null>(null);
+  const [plan,setPlan]=useState<Plan|null>(null);
   const [patients,setPatients]=useState<Patient[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -21,7 +24,7 @@ export default function AutonomousDashboard(){
     if(!me.ok)throw new Error("No se pudo verificar la sesión");
     const user=await me.json();
     if(user.onboarding_required){window.location.replace("/autonomous-register");return;}
-    setProfile(user.profile);setClinic(user.clinic);
+    setProfile(user.profile);setClinic(user.clinic);setPlan(user.plan??null);
     const r=await fetch("/api/nerve/patients",{credentials:"include",cache:"no-store"});
     if(!r.ok)throw new Error("No se pudieron cargar pacientes");
     const data=await r.json();setPatients(data.data||[]);
@@ -48,6 +51,9 @@ export default function AutonomousDashboard(){
           <div>
             <h1 className="text-3xl font-bold">NERVE · Backend autónomo</h1>
             <p className="text-slate-400 mt-2">{clinic?.name||"Clínica"} · {profile?.first_name} {profile?.last_name}</p>
+            <p className="text-teal-300 mt-2 text-sm">Plan verificado: {plan?.name||"NERVE Inicio"}</p>
+            {plan?.tier==="clinic"&&profile?.role==="admin"&&
+              <Link href="/autonomous-clinic" className="inline-block mt-4 rounded-xl bg-teal-700 px-4 py-2 font-semibold">Dashboard de Clínica</Link>}
           </div>
           <button onClick={logout} className="border border-slate-700 px-4 py-2 rounded-lg">Cerrar sesión</button>
         </div>

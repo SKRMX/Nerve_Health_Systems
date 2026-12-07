@@ -702,3 +702,72 @@ struct InventoryItemModel: Codable, Identifiable {
         case minStock = "min_stock_alert"
     }
 }
+// MARK: - Verified plans and clinic administration (Better Auth session)
+struct NervePlanInfo: Decodable {
+    let name: String
+    let tier: String
+    let capabilities: [String: Bool]
+}
+struct NervePlanAccess: Decodable {
+    let data: NervePlanInfo
+    let role: String
+}
+struct NerveClinicDoctor: Decodable, Identifiable {
+    let id: String
+    let name: String
+    let specialty: String?
+    let active: Bool
+    let appointments: Int
+    let completed: Int
+    let cancelled: Int
+    let patients: Int
+    let recordedPayments: Double
+    let attendanceRate: Int?
+}
+struct NerveClinicTotals: Decodable {
+    let appointments: Int
+    let completed: Int
+    let cancelled: Int
+    let recordedPayments: Double
+    let recordedExpenses: Double
+    let totalPatients: Int
+    let doctors: Int
+    let activeDoctors: Int
+    let activeReceptionists: Int
+}
+struct NerveClinicReport: Decodable {
+    let from: String
+    let to: String
+    let summary: NerveClinicTotals
+    let doctors: [NerveClinicDoctor]
+}
+private struct NerveClinicReportEnvelope: Decodable {
+    let data: NerveClinicReport
+}
+
+extension SupabaseManager {
+    func verifiedPlanAccess() async throws -> NervePlanAccess {
+        let (data, _) = try await execute(path: "/api/nerve/plan")
+        return try JSONDecoder().decode(NervePlanAccess.self, from: data)
+    }
+
+    func clinicAdministrationReport(from: Date, to: Date) async throws -> NerveClinicReport {
+        let dateFormatter = DateFormatter()
+        dateFormatter.calendar = Calendar(identifier: .gregorian)
+        dateFormatter.locale = Locale(identifier: "en_US_POSIX")
+        dateFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        dateFormatter.dateFormat = "yyyy-MM-dd"
+        let start = dateFormatter.string(from: from)
+        let end = dateFormatter.string(from: to)
+        var components = URLComponents()
+        components.queryItems = [
+            URLQueryItem(name: "from", value: start),
+            URLQueryItem(name: "to", value: end)
+        ]
+        let path = "/api/nerve/clinic/dashboard?" + (components.percentEncodedQuery ?? "")
+        let (data, _) = try await execute(path: path)
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(NerveClinicReportEnvelope.self, from: data).data
+    }
+}

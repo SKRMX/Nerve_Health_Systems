@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requirePlanFeature } from "@/lib/autonomous/plans";
 import { getPool } from "@/lib/autonomous/db";
 import { getIdentity, requireRole, AccessError, apiError } from "@/lib/autonomous/session";
 
@@ -21,6 +22,7 @@ export async function GET(request: Request) {
   try {
     const actor = await getIdentity(request);
     requireRole(actor, ["admin","doctor"]);
+    const plan = await requirePlanFeature(actor, "reports.advanced");
     const url = new URL(request.url);
     const from = url.searchParams.get("from");
     const to = url.searchParams.get("to");
@@ -30,7 +32,7 @@ export async function GET(request: Request) {
       throw new AccessError(400, "Periodo inválido. Selecciona hasta seis meses.");
     }
 
-    const scopedDoctor = actor.role === "doctor" ? actor.userId : null;
+    const scopedDoctor = actor.role === "doctor" || plan !== "clinic" ? actor.userId : null;
     const { rows } = await getPool().query<DoctorAggregate>(
       "SELECT u.id,u.first_name,u.last_name,d.specialty," +
       "count(a.id)::int AS total," +

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/autonomous/auth";
 import { getPool } from "@/lib/autonomous/db";
 import { apiError } from "@/lib/autonomous/session";
+import { getVerifiedPlan, planPublicData } from "@/lib/autonomous/plans";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +29,8 @@ export async function GET(request: Request) {
       subscription_status: profile.subscription_status, current_period_end: profile.current_period_end };
     const { clinic_name: _omit, ...cleanProfile } = profile;
     void _omit;
-    return NextResponse.json({ user: session.user, profile: cleanProfile, clinic,
+    const plan = planPublicData(await getVerifiedPlan(profile.clinic_id));
+    return NextResponse.json({ user: session.user, profile: cleanProfile, clinic, plan,
       onboarding_required: false }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return apiError(error); }
 }

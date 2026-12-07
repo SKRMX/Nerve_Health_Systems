@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requirePlanFeature } from "@/lib/autonomous/plans";
 import { getPool, transaction } from "@/lib/autonomous/db";
 import { getIdentity, requireRole, AccessError, apiError, requireText } from "@/lib/autonomous/session";
 
@@ -54,6 +55,10 @@ export async function PATCH(request: Request) {
       throw new AccessError(400, "Datos de perfil inválidos");
     }
     const input = body as Record<string, unknown>;
+    const advanced = ["gallery_images", "social_links", "template_style", "page_size", "footer_text", "signature_label", "clinic_subtitle"];
+    if (advanced.some(key => Object.hasOwn(input, key))) {
+      await requirePlanFeature(actor, "profile.branding");
+    }
     const changes: Record<string, unknown> = {};
     const strings = [
       "full_name","specialty","license_number","university","bio",

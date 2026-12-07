@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requirePlanFeature } from "@/lib/autonomous/plans";
 import { transaction } from "@/lib/autonomous/db";
 import {
   getIdentity, requireRole, parseUuid, requireText, AccessError, apiError,
@@ -61,6 +62,7 @@ export async function PATCH(request: Request, { params }: Params) {
   try {
     const actor = await getIdentity(request);
     requireRole(actor, ["admin", "doctor"]);
+    await requirePlanFeature(actor, "inventory.write");
     const id = parseUuid((await params).id, "Insumo");
     const changes = validateUpdate(await request.json());
     const fields = Object.keys(changes) as Field[];
@@ -90,6 +92,7 @@ export async function DELETE(request: Request, { params }: Params) {
   try {
     const actor = await getIdentity(request);
     requireRole(actor, ["admin", "doctor"]);
+    await requirePlanFeature(actor, "inventory.write");
     const id = parseUuid((await params).id, "Insumo");
     await transaction(async db => {
       const result = await db.query(

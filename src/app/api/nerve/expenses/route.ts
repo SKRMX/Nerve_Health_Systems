@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requirePlanFeature } from "@/lib/autonomous/plans";
 import { getPool,transaction } from "@/lib/autonomous/db";
 import { getIdentity,requireRole,requireText,AccessError,apiError } from "@/lib/autonomous/session";
 export const runtime="nodejs";
@@ -6,6 +7,7 @@ export const dynamic="force-dynamic";
 export async function GET(request:Request){
  try{
   const actor=await getIdentity(request);requireRole(actor,["admin"]);
+  await requirePlanFeature(actor,"finance.advanced");
   const {rows}=await getPool().query(
    "SELECT id,concept,category,amount::double precision AS amount,expense_date,created_at FROM public.clinic_expenses " +
    "WHERE clinic_id=$1 ORDER BY expense_date DESC LIMIT 1000",[actor.clinicId],
@@ -16,6 +18,7 @@ export async function GET(request:Request){
 export async function POST(request:Request){
  try{
   const actor=await getIdentity(request);requireRole(actor,["admin"]);
+  await requirePlanFeature(actor,"finance.advanced");
   const body=await request.json();
   const concept=requireText(body.concept,"Concepto",200);
   const category=requireText(body.category,"Categoría",80);

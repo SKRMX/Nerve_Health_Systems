@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requirePlanFeature } from "@/lib/autonomous/plans";
 import { getPool, transaction } from "@/lib/autonomous/db";
 import { getIdentity, requireRole, requireText, AccessError, apiError } from "@/lib/autonomous/session";
 
@@ -17,6 +18,7 @@ export async function GET(request:Request){
 export async function POST(request:Request){
  try{
   const actor=await getIdentity(request);requireRole(actor,["admin","doctor"]);
+  await requirePlanFeature(actor,"inventory.write");
   const body=await request.json();
   const name=requireText(body.name,"Nombre de producto",200);
   const sku=typeof body.sku==="string"?body.sku.slice(0,100):null;

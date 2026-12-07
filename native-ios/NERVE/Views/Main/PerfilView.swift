@@ -120,6 +120,7 @@ struct WebAdviseCard: View {
 struct PerfilView: View {
     @EnvironmentObject var authVM: AuthViewModel
     @StateObject private var storeKitVM = StoreKitManager.shared
+    @State private var verifiedPlan: NervePlanAccess?
     @State private var showSignOutAlert = false
     @State private var showDeleteAccountAlert = false
     @State private var activeSheet: ActiveConfigSheet?
@@ -271,7 +272,30 @@ struct PerfilView: View {
             } message: {
                 Text("Se abrirá tu correo para solicitar la eliminación. Esto no elimina automáticamente la cuenta ni los expedientes. La eliminación dentro de la app sigue pendiente de implementación.")
             }
+            .task(id: authVM.currentDoctor?.clinicId) {
+                verifiedPlan = try? await SupabaseManager.shared.verifiedPlanAccess()
+            }
         }
+    }
+
+    private func requiredTier(_ sheet: ActiveConfigSheet) -> String? {
+        switch sheet {
+        case .inventory, .finances, .reports, .gallery,
+             .docCustomization, .prescriptionTemplate, .socialLinks:
+            return "professional"
+        case .team:
+            return "clinic"
+        default:
+            return nil
+        }
+    }
+
+    private func hasTier(_ required: String) -> Bool {
+        guard let verifiedPlan else { return false }
+        if required == "clinic" {
+            return verifiedPlan.data.tier == "clinic" && verifiedPlan.role == "admin"
+        }
+        return verifiedPlan.data.tier == "professional" || verifiedPlan.data.tier == "clinic"
     }
 
     private var profileHeader: some View {
@@ -345,16 +369,14 @@ struct PerfilView: View {
                     Text("Plan y suscripción")
                         .font(.headline)
                         .foregroundStyle(.white)
-                    Text(storeKitVM.isSubscribed
-                         ? storeKitVM.subscriptionTierName
-                         : "No hay una suscripción activa verificada")
+                    Text(verifiedPlan?.data.name ?? "Verificando acceso con el servidor")
                         .font(.caption)
                         .foregroundStyle(Color.nerveTextMuted)
                 }
                 Spacer()
             }
 
-            if storeKitVM.isSubscribed {
+            if verifiedPlan?.data.tier != nil && verifiedPlan?.data.tier != "free" {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
                     Text("Suscripción verificada")
@@ -368,7 +390,9 @@ struct PerfilView: View {
                         .foregroundStyle(Color.nerveTextMuted)
                 }
             } else {
-                Text("Puedes configurar tu consultorio durante las pruebas. El cobro y la renovación solo se mostrarán cuando estén verificados.")
+                Text(verifiedPlan?.data.tier == "free"
+                     ? "NERVE Inicio: agenda, pacientes, expedientes y recetas esenciales sin pago."
+                     : "No se pudo verificar el plan del servidor. Las funciones premium permanecen protegidas.")
                     .font(.caption)
                     .foregroundStyle(Color.nerveTextMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -430,7 +454,13 @@ struct PerfilView: View {
 
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, item in
-                    Button { activeSheet = item.sheet } label: {
+                    Button {
+                        if let tier = requiredTier(item.sheet), !hasTier(tier) {
+                            activeSheet = .appleSubscription
+                        } else {
+                            activeSheet = item.sheet
+                        }
+                    } label: {
                         HStack(spacing: 13) {
                             Image(systemName: item.icon)
                                 .font(.system(size: 17, weight: .medium))
@@ -451,7 +481,12 @@ struct PerfilView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
 
-                            if let status = item.status {
+                            if let required = requiredTier(item.sheet), !hasTier(required) {
+                                Label(required == "clinic" ? "Clínica" : "Pro",
+                                      systemImage: "lock.fill")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Color.nerveTextMuted)
+                            } else if let status = item.status {
                                 Text(status)
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(Color.nervePrimaryTeal)
