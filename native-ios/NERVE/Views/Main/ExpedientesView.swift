@@ -832,51 +832,16 @@ struct CrearExpedienteSheet: View {
             }
 
             do {
-                if let jsonData = try? JSONSerialization.data(withJSONObject: bodyObj) {
-                    let _: [RecordModel]? = try await SupabaseManager.shared.request(
-                        endpoint: "medical_records",
-                        method: "POST",
-                        headers: ["Prefer": "return=representation"],
-                        body: jsonData
-                    )
-                }
-
-                // 🌟 GUARDA TAMBIÉN EN LA TABLA ESTRUCTURADA DE PRESCRIPTIONS
+                // The server persists the medical note and its medications
+                // in one PostgreSQL transaction with tenant-scoped audit log.
                 if !validMeds.isEmpty {
-                    var prescriptionPayload: [String: Any] = [
-                        "clinic_id": cid,
-                        "patient_id": pid,
-                        "details": ["medications": validMeds]
-                    ]
-                    if let validDocId = docId, !validDocId.isEmpty {
-                        prescriptionPayload["doctor_id"] = validDocId
-                    }
-
-                    if let pData = try? JSONSerialization.data(withJSONObject: prescriptionPayload) {
-                        let _: [PrescriptionModel]? = try? await SupabaseManager.shared.request(
-                            endpoint: "prescriptions",
-                            method: "POST",
-                            headers: ["Prefer": "return=representation"],
-                            body: pData
-                        )
-                    }
+                    bodyObj["prescription_details"] = validMeds
                 }
-
-                // 🌟 DISPARO AUTOMÁTICO DE NOTIFICACIÓN AL PACIENTE
-                let summaryNotes = clinicalNotes + (formattedTreatment.isEmpty ? "" : "\nTratamiento: \(formattedTreatment)")
-                let summaryBody: [String: Any] = [
-                    "patientId": pid,
-                    "diagnosis": diagnosis,
-                    "notes": summaryNotes
-                ]
-                if let sData = try? JSONSerialization.data(withJSONObject: summaryBody) {
-                    var req = URLRequest(url: URL(string: "https://nervehealthsystems.com/api/notifications/summary")!)
-                    req.httpMethod = "POST"
-                    req.addValue("application/json", forHTTPHeaderField: "Content-Type")
-                    req.addValue("mobile", forHTTPHeaderField: "x-app-source")
-                    req.httpBody = sData
-                    let _ = try? await URLSession.shared.data(for: req)
-                }
+                let jsonData = try JSONSerialization.data(withJSONObject: bodyObj)
+                let created: [RecordModel] = try await SupabaseManager.shared.request(
+                    endpoint: "medical_records", method: "POST", body: jsonData
+                )
+                guard created.first != nil else { throw NerveAuthError.invalidResponse }
 
                 // 🌟 GENERAR EL PDF DE LA RECETA PARA IMPRESIÓN/COMPARTIR
                 let pdfData = PrescriptionPDFHelper.generatePrescriptionPDF(
@@ -893,7 +858,7 @@ struct CrearExpedienteSheet: View {
                     isSavedSuccessfully = true
                 }
             } catch {
-                print("Error guardando nota medica en Supabase: \(error)")
+                // Clinical data and tokens must never appear in debug logs.
                 await MainActor.run {
                     isSaving = false
                     saveErrorMessage = "Error al guardar en la BD: \(error.localizedDescription)"

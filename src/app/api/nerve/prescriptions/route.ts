@@ -27,10 +27,14 @@ export async function POST(request: Request) {
     const body=await request.json();
     const patientId=parseUuid(body.patient_id,"Paciente");
     const recordId=body.medical_record_id?parseUuid(body.medical_record_id,"Expediente"):null;
-    if(!Array.isArray(body.details)||body.details.length===0||body.details.length>30){
+    // Native iOS sends {details:{medications:[...]}}, while some web forms
+    // send an array. Accept both but store one canonical object.
+    const requested = Array.isArray(body.details) ? body.details
+      : body.details && typeof body.details==="object" ? body.details.medications : null;
+    if(!Array.isArray(requested)||requested.length===0||requested.length>30){
       throw new AccessError(400,"Incluye entre 1 y 30 medicamentos");
     }
-    const medications=body.details.map((entry:unknown)=>{
+    const medications=requested.map((entry:unknown)=>{
       if(!entry||typeof entry!=="object"||Array.isArray(entry))
         throw new AccessError(400,"Medicamento inválido");
       const e=entry as Record<string,unknown>;
@@ -55,7 +59,7 @@ export async function POST(request: Request) {
       const prescription=await client.query(
         "INSERT INTO public.prescriptions(clinic_id,patient_id,doctor_id,medical_record_id,details) " +
         "VALUES($1,$2,$3,$4,$5::jsonb) RETURNING id,clinic_id,patient_id,doctor_id,details,created_at",
-        [actor.clinicId,patientId,actor.userId,recordId,JSON.stringify(medications)],
+        [actor.clinicId,patientId,actor.userId,recordId,JSON.stringify({medications})],
       );
       await client.query(
         "INSERT INTO nerve.audit_log(clinic_id,actor_id,action,target_type,target_id) " +

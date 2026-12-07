@@ -7,7 +7,7 @@ export async function GET(request:Request){
  try{
   const actor=await getIdentity(request);requireRole(actor,["admin"]);
   const {rows}=await getPool().query(
-   "SELECT id,concept,category,amount,expense_date,created_at FROM public.clinic_expenses " +
+   "SELECT id,concept,category,amount::double precision AS amount,expense_date,created_at FROM public.clinic_expenses " +
    "WHERE clinic_id=$1 ORDER BY expense_date DESC LIMIT 1000",[actor.clinicId],
   );
   return NextResponse.json({data:rows},{headers:{"Cache-Control":"private, no-store"}});
@@ -28,7 +28,7 @@ export async function POST(request:Request){
   const row=await transaction(async client=>{
    const r=await client.query(
     "INSERT INTO public.clinic_expenses(clinic_id,concept,category,amount,expense_date) " +
-    "VALUES($1,$2,$3,$4,$5) RETURNING id,concept,category,amount,expense_date,created_at",
+    "VALUES($1,$2,$3,$4,$5) RETURNING id,concept,category,amount::double precision AS amount,expense_date,created_at",
     [actor.clinicId,concept,category,amount,date],
    );
    await client.query(

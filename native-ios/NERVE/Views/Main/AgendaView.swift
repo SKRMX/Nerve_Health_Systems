@@ -11,6 +11,7 @@ struct AgendaView: View {
     @State private var showDeleteConfirmation: Bool = false
     @State private var selectedPatientForRecord: PatientModel? = nil
     @State private var showCreateRecordSheet: Bool = false
+    @State private var agendaErrorMessage: String?
 
 
     var calendarDays: [Date] {
@@ -26,6 +27,10 @@ struct AgendaView: View {
                 Color.nerveBackground.ignoresSafeArea()
 
                 VStack(spacing: 16) {
+                    if let agendaErrorMessage {
+                        Label(agendaErrorMessage, systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote).foregroundColor(.orange).padding(.horizontal, 20)
+                    }
                     // HORIZONTAL DATE STRIP SELECTOR
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 10) {
@@ -185,13 +190,13 @@ struct AgendaView: View {
                 }
                 .environmentObject(authVM)
             }
-            .alert("¿Eliminar Cita?", isPresented: $showDeleteConfirmation, presenting: appointmentToDelete) { app in
-                Button("Eliminar", role: .destructive) {
+            .alert("¿Cancelar cita?", isPresented: $showDeleteConfirmation, presenting: appointmentToDelete) { app in
+                Button("Cancelar cita", role: .destructive) {
                     Task { await deleteAppointment(app) }
                 }
                 Button("Cancelar", role: .cancel) {}
             } message: { app in
-                Text("Esta acción eliminará la cita de \(app.publicPatientName ?? app.title ?? "Paciente") de la agenda.")
+                Text("Esta acción marcará como cancelada la cita. El registro se conserva para auditoría.")
             }
             .task(id: authVM.currentDoctor?.clinicId) {
                 await loadAppointments()
@@ -244,53 +249,30 @@ struct AgendaView: View {
     }
 
     func updateAppointmentStatus(appointment: AppointmentModel, newStatus: String) async {
-        guard authVM.currentDoctor?.clinicId != nil else { return }
         let payload: [String: Any] = ["status": newStatus]
-        guard let jsonData = try? JSONSerialization.data(withJSONObject: payload) else { return }
-
-
-        let _: [AppointmentModel]? = try? await SupabaseManager.shared.request(
-            endpoint: "appointments?id=eq.\(appointment.id)",
-            method: "PATCH",
-            headers: ["Prefer": "return=representation"],
-            body: jsonData
-        )
-
-        // Únicamente si el estado cambia a "Cancelado", enviar notificación de cancelación al paciente.
-        // Los cambios a "En sala" o "Completado" no deben re-enviar notificaciones de confirmación.
-        if newStatus == "Cancelado" {
-            let notifBody: [String: Any] = ["appointmentId": appointment.id, "type": "cancellation"]
-            if let nData = try? JSONSerialization.data(withJSONObject: notifBody) {
-                var req = URLRequest(url: URL(string: "https://nervehealthsystems.com/api/notifications/send")!)
-                req.httpMethod = "POST"
-                req.addValue("application/json", forHTTPHeaderField: "Content-Type")
-                req.addValue("mobile", forHTTPHeaderField: "x-app-source")
-                req.httpBody = nData
-                let _ = try? await URLSession.shared.data(for: req)
-            }
+        do {
+            let body = try JSONSerialization.data(withJSONObject: payload)
+            let _: [AppointmentModel] = try await SupabaseManager.shared.request(
+                endpoint: "appointments?id=eq.\(appointment.id)", method: "PATCH", body: body
+            )
+            agendaErrorMessage = nil
+            await loadAppointments()
+        } catch {
+            agendaErrorMessage = error.localizedDescription
         }
-
-        await loadAppointments()
+        // WhatsApp notifications are not sent until Evolution API is truly configured.
     }
 
     func deleteAppointment(_ app: AppointmentModel) async {
-        // Disparo automático de notificación de cancelación al servidor
-        let notifBody: [String: Any] = ["appointmentId": app.id, "type": "cancellation"]
-        if let nData = try? JSONSerialization.data(withJSONObject: notifBody) {
-            var req = URLRequest(url: URL(string: "https://nervehealthsystems.com/api/notifications/send")!)
-            req.httpMethod = "POST"
-            req.addValue("application/json", forHTTPHeaderField: "Content-Type")
-            req.addValue("mobile", forHTTPHeaderField: "x-app-source")
-            req.httpBody = nData
-            let _ = try? await URLSession.shared.data(for: req)
+        do {
+            let _: [AppointmentModel] = try await SupabaseManager.shared.request(
+                endpoint: "appointments?id=eq.\(app.id)", method: "DELETE"
+            )
+            agendaErrorMessage = nil
+            await loadAppointments()
+        } catch {
+            agendaErrorMessage = error.localizedDescription
         }
-
-        let _: [AppointmentModel]? = try? await SupabaseManager.shared.request(
-            endpoint: "appointments?id=eq.\(app.id)",
-            method: "DELETE",
-            headers: ["Prefer": "return=representation"]
-        )
-        await loadAppointments()
     }
 }
 
@@ -555,6 +537,7 @@ struct CrearCitaSheet: View {
     @State private var type: String = "presencial"
     @State private var reason: String = ""
     @State private var isSaving: Bool = false
+    @State private var saveErrorMessage: String?
 
     var filteredPatients: [PatientModel] {
         if searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -585,6 +568,11 @@ struct CrearCitaSheet: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        if let saveErrorMessage {
+                            Label(saveErrorMessage, systemImage: "exclamationmark.triangle.fill")
+                                .font(.footnote)
+                                .foregroundColor(.orange)
+                        }
                         // Selector de Modo: Buscar Existente vs Crear Nuevo
                         Picker("Modo de Paciente", selection: $mode) {
                             Text("🔍 Buscar Paciente").tag(0)
@@ -706,126 +694,66 @@ struct CrearCitaSheet: View {
     }
 
     func saveAppointment() {
-        guard let cid = authVM.currentDoctor?.clinicId, !cid.isEmpty else { return }
-        let doctorId = authVM.currentDoctor?.userId ?? authVM.currentDoctor?.id ?? ""
+        guard !isSaving else { return }
+        guard let doctorId = authVM.currentDoctor?.userId, !doctorId.isEmpty else {
+            saveErrorMessage = "No se encontró el médico de la sesión."
+            return
+        }
         isSaving = true
+        saveErrorMessage = nil
 
         Task {
-            var targetPatientId: String = ""
-            var targetPatientName: String = "Paciente"
-            var targetPatientPhone: String = ""
-
-            if mode == 1 {
-                let fn = newFirstName.trimmingCharacters(in: .whitespaces).isEmpty ? "Paciente" : newFirstName.trimmingCharacters(in: .whitespaces)
-                let ln = newLastName.trimmingCharacters(in: .whitespaces).isEmpty ? "Nuevo" : newLastName.trimmingCharacters(in: .whitespaces)
-
-                var newPatientBody: [String: Any] = [
-                    "clinic_id": cid,
-                    "first_name": fn,
-                    "last_name": ln
-                ]
-                if !newPhone.trimmingCharacters(in: .whitespaces).isEmpty {
-                    newPatientBody["phone"] = newPhone.trimmingCharacters(in: .whitespaces)
-                    targetPatientPhone = newPhone.trimmingCharacters(in: .whitespaces)
-                }
-                if !newEmail.trimmingCharacters(in: .whitespaces).isEmpty {
-                    newPatientBody["email"] = newEmail.trimmingCharacters(in: .whitespaces)
-                }
-
-                if let pData = try? JSONSerialization.data(withJSONObject: newPatientBody) {
-                    let createdPatients: [PatientModel]? = try? await SupabaseManager.shared.request(
-                        endpoint: "patients",
-                        method: "POST",
-                        headers: ["Prefer": "return=representation"],
-                        body: pData
-                    )
-                    if let newP = createdPatients?.first {
-                        targetPatientId = newP.id
-                        targetPatientName = newP.fullName
+            do {
+                let patientId: String
+                if mode == 1 {
+                    let given = newFirstName.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let family = newLastName.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !given.isEmpty, !family.isEmpty else {
+                        throw NSError(domain: "NERVE.Appointment", code: 400,
+                            userInfo: [NSLocalizedDescriptionKey: "Nombre y apellidos del paciente son obligatorios."])
                     }
+                    let data = try JSONSerialization.data(withJSONObject: [
+                        "first_name": given, "last_name": family,
+                        "phone": newPhone, "email": newEmail
+                    ])
+                    let patients: [PatientModel] = try await SupabaseManager.shared.request(
+                        endpoint: "patients", method: "POST", body: data
+                    )
+                    guard let patient = patients.first else { throw NerveAuthError.invalidResponse }
+                    patientId = patient.id
+                } else {
+                    guard let selected = selectedPatient else {
+                        throw NSError(domain: "NERVE.Appointment", code: 400,
+                            userInfo: [NSLocalizedDescriptionKey: "Selecciona un paciente antes de agendar."])
+                    }
+                    patientId = selected.id
                 }
-            } else if let sp = selectedPatient {
-                targetPatientId = sp.id
-                targetPatientName = sp.fullName
-                targetPatientPhone = sp.phone ?? ""
-            }
 
-            if targetPatientId.isEmpty, let fallback = patients.first {
-                targetPatientId = fallback.id
-                targetPatientName = fallback.fullName
-                targetPatientPhone = fallback.phone ?? ""
-            }
-
-            guard !targetPatientId.isEmpty else {
-                await MainActor.run { isSaving = false }
-                return
-            }
-
-            let isoFormatter = ISO8601DateFormatter()
-            let startTimeISO = isoFormatter.string(from: appointmentDate)
-            let endTimeISO = isoFormatter.string(from: appointmentDate.addingTimeInterval(1800))
-
-            let teleUrl = type == "teleconsulta" ? "https://meet.jit.si/NERVE-\(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12))" : nil
-
-            var bodyObj: [String: Any] = [
-                "clinic_id": cid,
-                "doctor_id": doctorId,
-                "patient_id": targetPatientId,
-                "title": reason.isEmpty ? (type == "teleconsulta" ? "Videollamada médica" : "Consulta Médica") : reason,
-                "public_patient_name": targetPatientName,
-                "start_time": startTimeISO,
-                "end_time": endTimeISO,
-                "type": type == "teleconsulta" ? "Teleconsulta" : "Consulta General",
-                "appointment_type": type == "teleconsulta" ? "teleconsulta" : "presencial",
-                "status": "Programado",
-                "color_hex": "#2DD4BF"
-            ]
-
-            if !targetPatientPhone.isEmpty {
-                bodyObj["public_patient_phone"] = targetPatientPhone
-            }
-
-            if let tu = teleUrl {
-                bodyObj["teleconsulta_url"] = tu
-            }
-
-
-            var newlyCreatedAppointmentId: String? = nil
-
-            if let jsonData = try? JSONSerialization.data(withJSONObject: bodyObj) {
-                let createdApps: [AppointmentModel]? = try? await SupabaseManager.shared.request(
-                    endpoint: "appointments",
-                    method: "POST",
-                    headers: ["Prefer": "return=representation"],
-                    body: jsonData
-                )
-                newlyCreatedAppointmentId = createdApps?.first?.id
-            }
-
-            // 🌟 DISPARO AUTOMÁTICO DE RECORDATORIO AL SERVIDOR (WHATSAPP + EMAIL) Y NOTIFICACIÓN NATIVA DE IOS
-            if let appId = newlyCreatedAppointmentId {
-                // Notificación Nativa de iOS (1 hora antes de la cita)
-                NotificationManager.shared.scheduleAppointmentReminder(patientName: targetPatientName, appointmentTime: appointmentDate)
-
-                // Disparo automático en segundo plano al servidor backend de notificaciones
-                let notifBody: [String: Any] = [
-                    "appointmentId": appId,
-                    "type": "confirmation"
+                let formatter = ISO8601DateFormatter()
+                let duration = max(10, min(120, authVM.currentDoctor?.scheduleSettings?.duration ?? 30))
+                let payload: [String: Any] = [
+                    "patient_id": patientId,
+                    "doctor_id": doctorId,
+                    "title": reason.isEmpty ? "Consulta médica" : reason,
+                    "notes": reason,
+                    "start_time": formatter.string(from: appointmentDate),
+                    "end_time": formatter.string(from: appointmentDate.addingTimeInterval(Double(duration) * 60)),
+                    "appointment_type": type
                 ]
-                if let nData = try? JSONSerialization.data(withJSONObject: notifBody) {
-                    var req = URLRequest(url: URL(string: "https://nervehealthsystems.com/api/notifications/send")!)
-                    req.httpMethod = "POST"
-                    req.addValue("application/json", forHTTPHeaderField: "Content-Type")
-                    req.addValue("mobile", forHTTPHeaderField: "x-app-source")
-                    req.httpBody = nData
-                    let _ = try? await URLSession.shared.data(for: req)
-                }
-            }
+                let data = try JSONSerialization.data(withJSONObject: payload)
+                let created: [AppointmentModel] = try await SupabaseManager.shared.request(
+                    endpoint: "appointments", method: "POST", body: data
+                )
+                guard created.first != nil else { throw NerveAuthError.invalidResponse }
 
-            await MainActor.run {
+                // A local reminder is optional; no unverified remote WhatsApp
+                // message or clinical summary is sent from the device.
                 isSaving = false
                 onSaveSuccess()
                 dismiss()
+            } catch {
+                isSaving = false
+                saveErrorMessage = error.localizedDescription
             }
         }
     }

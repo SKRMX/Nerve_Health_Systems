@@ -214,9 +214,12 @@ final class SupabaseManager {
         switch path {
         case "doctor_profiles":
             target = "/api/nerve/doctor/profile"
-        case "clinics", "users":
+        case "clinics":
             guard method == "GET" else { throw NerveAuthError.unsupported }
             target = "/api/nerve/me"
+        case "users":
+            guard method == "GET" else { throw NerveAuthError.unsupported }
+            target = "/api/nerve/team"
         case "patients":
             if let id = queryValue(pairs, key: "id", prefix: "eq.") {
                 guard UUID(uuidString: id) != nil else { throw NerveAuthError.invalidResponse }
@@ -225,7 +228,15 @@ final class SupabaseManager {
                 target = "/api/nerve/patients?limit=250"
             }
         case "appointments":
-            target = "/api/nerve/appointments"
+            if method == "PATCH" || method == "DELETE" {
+                guard let id = queryValue(pairs, key: "id", prefix: "eq."),
+                      UUID(uuidString: id) != nil else {
+                    throw NerveAuthError.unsupported
+                }
+                target = "/api/nerve/appointments/\(id)"
+            } else {
+                target = "/api/nerve/appointments"
+            }
             if method == "GET" {
                 let from = queryValue(pairs, key: "start_time", prefix: "gte.")
                 let to = queryValue(pairs, key: "start_time", prefix: "lte.")
@@ -239,12 +250,24 @@ final class SupabaseManager {
                                     URLQueryItem(name: "to", value: last)]
                 target += "?" + (query.percentEncodedQuery ?? "")
             }
-        case "medical_records":
-            guard let pid = queryValue(pairs, key: "patient_id", prefix: "eq."),
-                  UUID(uuidString: pid) != nil else { throw NerveAuthError.unsupported }
-            target = "/api/nerve/records?patient_id=\(pid)"
+        case "medical_records", "records":
+            target = "/api/nerve/records"
+            if method == "GET",
+               let pid = queryValue(pairs, key: "patient_id", prefix: "eq.") {
+                guard UUID(uuidString: pid) != nil else { throw NerveAuthError.invalidResponse }
+                target += "?patient_id=\(pid)"
+            }
+        case "prescriptions":
+            target = "/api/nerve/prescriptions"
+            if method == "GET" {
+                guard let pid = queryValue(pairs, key: "patient_id", prefix: "eq."),
+                      UUID(uuidString: pid) != nil else { throw NerveAuthError.invalidResponse }
+                target += "?patient_id=\(pid)"
+            }
         case "inventory_items":
             target = "/api/nerve/inventory"
+        case "clinic_expenses":
+            target = "/api/nerve/expenses"
         default:
             throw NerveAuthError.unsupported
         }
@@ -257,7 +280,7 @@ final class SupabaseManager {
         if kind == "clinics" {
             value = object["clinic"] ?? NSNull()
         } else if kind == "users" {
-            value = object["profile"] ?? NSNull()
+            value = object["data"] ?? NSNull()
         } else {
             value = object["data"] ?? NSNull()
         }
@@ -274,6 +297,27 @@ final class SupabaseManager {
 }
 
 // MARK: - Supabase Models
+struct NerveWorkDay: Codable {
+    let active: Bool
+    let start: String
+    let end: String
+}
+
+struct NerveScheduleSettings: Codable {
+    let duration: Int?
+    let days: [String: NerveWorkDay]?
+    let breakEnabled: Bool?
+    let breakStart: String?
+    let breakEnd: String?
+
+    enum CodingKeys: String, CodingKey {
+        case duration, days
+        case breakEnabled = "break_enabled"
+        case breakStart = "break_start"
+        case breakEnd = "break_end"
+    }
+}
+
 struct DoctorProfileModel: Codable, Identifiable {
     let id: String
     let userId: String?
@@ -298,6 +342,9 @@ struct DoctorProfileModel: Codable, Identifiable {
     let profilePhotoUrl: String?
     let galleryImages: [String]?
     let socialLinks: [String: String]?
+    let scheduleSettings: NerveScheduleSettings?
+    let bookingEnabled: Bool?
+    let whatsappRemindersEnabled: Bool?
     let presencialPrice: Double?
     let teleconsultaEnabled: Bool?
     let teleconsultaPrice: Double?
@@ -336,6 +383,9 @@ struct DoctorProfileModel: Codable, Identifiable {
         case profilePhotoUrl = "profile_photo_url"
         case galleryImages = "gallery_images"
         case socialLinks = "social_links"
+        case scheduleSettings = "schedule_settings"
+        case bookingEnabled = "booking_enabled"
+        case whatsappRemindersEnabled = "whatsapp_reminders_enabled"
         case presencialPrice = "presencial_price"
         case teleconsultaEnabled = "teleconsulta_enabled"
         case teleconsultaPrice = "teleconsulta_price"
@@ -530,6 +580,19 @@ struct UserModel: Codable, Identifiable {
     }
 }
 
+struct ClinicExpenseModel: Codable, Identifiable {
+    let id: String
+    let concept: String
+    let category: String
+    let amount: Double
+    let expenseDate: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, concept, category, amount
+        case expenseDate = "expense_date"
+    }
+}
+
 struct InventoryItemModel: Codable, Identifiable {
     let id: String
     let clinicId: String?
@@ -543,9 +606,9 @@ struct InventoryItemModel: Codable, Identifiable {
         case id
         case clinicId = "clinic_id"
         case name
-        case category
-        case quantity
-        case price
-        case minStock = "min_stock"
+        case category = "sku"
+        case quantity = "stock"
+        case price = "sale_price"
+        case minStock = "min_stock_alert"
     }
 }

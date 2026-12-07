@@ -119,6 +119,7 @@ final class AuthViewModel: ObservableObject {
     }
 
     func updateAnyDoctorProfile(payload: [String: Any]) async -> Bool {
+        errorMessage = nil
         guard let doctor = currentDoctor,
               let body = try? JSONSerialization.data(withJSONObject: payload) else { return false }
         do {

@@ -28,8 +28,9 @@ export async function GET(request: Request) {
       throw new AccessError(403, "Solo puedes consultar tus propias citas");
     }
     const result = await getPool().query(
-      "SELECT a.id,a.clinic_id,a.doctor_id,a.patient_id,a.start_time,a.end_time,a.status,a.notes," +
-      "a.appointment_type,a.teleconsulta_url,a.payment_status,a.payment_amount," +
+      "SELECT a.id,a.clinic_id,a.doctor_id,a.patient_id,a.start_time,a.end_time,a.status,a.notes,a.title,a.type," +
+      "a.appointment_type,a.teleconsulta_url,a.payment_status,a.payment_amount::double precision AS payment_amount," +
+      "COALESCE(a.public_patient_name,concat_ws(' ',p.first_name,p.last_name)) AS public_patient_name," +
       "p.first_name AS patient_first_name,p.last_name AS patient_last_name " +
       "FROM public.appointments a LEFT JOIN public.patients p ON p.id=a.patient_id " +
       "WHERE a.clinic_id=$1 AND a.start_time >= $2 AND a.start_time < $3 " +
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
     }
     const type = body.appointment_type === "teleconsulta" ? "teleconsulta" : "presencial";
     const note = typeof body.notes === "string" ? body.notes.slice(0, 3000) : null;
+    const title = typeof body.title === "string" ? body.title.trim().slice(0, 250) : null;
 
     const result = await transaction(async (client) => {
       const check = await client.query(
@@ -68,9 +70,10 @@ export async function POST(request: Request) {
       }
       const appointment = await client.query(
         "INSERT INTO public.appointments " +
-        "(clinic_id,doctor_id,patient_id,start_time,end_time,status,appointment_type,notes) " +
-        "VALUES ($1,$2,$3,$4,$5,'scheduled',$6,$7) RETURNING *",
-        [actor.clinicId,doctorId,patientId,start.toISOString(),end.toISOString(),type,note],
+        "(clinic_id,doctor_id,patient_id,start_time,end_time,status,appointment_type,notes,title) " +
+        "VALUES ($1,$2,$3,$4,$5,'scheduled',$6,$7,$8) " +
+        "RETURNING id,clinic_id,doctor_id,patient_id,start_time,end_time,status,appointment_type,notes,title,teleconsulta_url",
+        [actor.clinicId,doctorId,patientId,start.toISOString(),end.toISOString(),type,note,title],
       );
       await client.query(
         "INSERT INTO nerve.audit_log(clinic_id,actor_id,action,target_type,target_id) " +

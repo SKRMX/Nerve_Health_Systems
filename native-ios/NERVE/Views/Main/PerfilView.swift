@@ -79,6 +79,7 @@ struct SaveButton: View {
             .cornerRadius(14)
         }
         .padding(.top, 14)
+        .disabled(isSaving)
     }
 }
 
@@ -419,7 +420,7 @@ struct PerfilView: View {
                                 Divider().background(Color.nerveBorderSlate)
 
                                 Button(action: { activeSheet = .appleSubscription }) {
-                                    SettingsTile(icon: "apple.logo", title: "Suscripción Nativa de Apple ($149/mes)")
+                                    SettingsTile(icon: "apple.logo", title: "Planes y suscripciones NERVE")
                                 }
                             }
                             .padding(16)
@@ -637,14 +638,14 @@ struct DoctorInfoSheet: View {
 
                 SaveButton(isSaving: isSaving) {
                     isSaving = true
-                    _ = await authVM.updateAnyDoctorProfile(payload: [
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: [
                         "full_name": fullName,
                         "specialty": specialty,
                         "license_number": licenseNumber,
                         "university": university
                     ])
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
                 }
             }
         }
@@ -662,8 +663,8 @@ struct WhatsAppNotifSheet: View {
     @EnvironmentObject var authVM: AuthViewModel
     @Environment(\.dismiss) var dismiss
     @State var waPhone = ""
-    @State var waEnabled = true
-    @State var waStatus: String = "Sincronizado"
+    @State var waEnabled = false
+    @State var waStatus: String = "Sin vincular"
     @State var isSaving = false
 
     var body: some View {
@@ -673,7 +674,7 @@ struct WhatsAppNotifSheet: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Servidor de Envíos").font(.caption).foregroundColor(.nerveTextMuted)
                         HStack {
-                            Circle().fill(Color.green).frame(width: 8, height: 8)
+                            Circle().fill(Color.orange).frame(width: 8, height: 8)
                             Text(waStatus).font(.subheadline).bold().foregroundColor(.white)
                         }
                     }
@@ -722,19 +723,22 @@ struct WhatsAppNotifSheet: View {
                 .padding(14)
                 .liquidGlassCard(cornerRadius: 16)
 
-                Toggle("Activar Recordatorios Automáticos", isOn: $waEnabled)
-                    .tint(.nervePrimaryTeal).foregroundColor(.white)
+                Text("Los mensajes automáticos todavía no están conectados a Evolution API en esta base de NERVE. Se puede guardar el teléfono, pero no se enviarán confirmaciones.")
+                    .font(.footnote)
+                    .foregroundColor(.orange)
+                Toggle("Recordatorios automáticos (no disponibles)", isOn: $waEnabled)
+                    .tint(.nervePrimaryTeal).foregroundColor(.nerveTextMuted)
+                    .disabled(true)
 
                 CustomEditField(label: "Teléfono / WhatsApp de Envíos", text: $waPhone)
 
                 SaveButton(isSaving: isSaving) {
                     isSaving = true
-                    _ = await authVM.updateAnyDoctorProfile(payload: [
-                        "clinic_phone": waPhone,
-                        "whatsapp_reminders_enabled": waEnabled
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: [
+                        "clinic_phone": waPhone
                     ])
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
                 }
             }
         }
@@ -772,7 +776,7 @@ struct ClinicDetailsSheet: View {
 
                 SaveButton(isSaving: isSaving) {
                     isSaving = true
-                    _ = await authVM.updateAnyDoctorProfile(payload: [
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: [
                         "clinic_name": clinicName,
                         "clinic_subtitle": clinicSubtitle,
                         "clinic_address": clinicAddress,
@@ -783,7 +787,7 @@ struct ClinicDetailsSheet: View {
                         "clinic_postal_code": clinicPostalCode
                     ])
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
                 }
             }
         }
@@ -817,12 +821,12 @@ struct DocumentCustomizationSheet: View {
 
                 SaveButton(isSaving: isSaving) {
                     isSaving = true
-                    _ = await authVM.updateAnyDoctorProfile(payload: [
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: [
                         "footer_text": footerText,
                         "signature_label": signatureLabel
                     ])
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
                 }
             }
         }
@@ -858,12 +862,12 @@ struct PrescriptionTemplateSheet: View {
 
                 SaveButton(isSaving: isSaving) {
                     isSaving = true
-                    _ = await authVM.updateAnyDoctorProfile(payload: [
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: [
                         "template_style": templateStyle,
                         "page_size": pageSize
                     ])
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
                 }
             }
         }
@@ -908,18 +912,19 @@ struct OnlineLinkSheet: View {
     @EnvironmentObject var authVM: AuthViewModel
     @Environment(\.dismiss) var dismiss
     @State var slug = ""
+    @State var bookingEnabled = false
     @State var isSaving = false
     @State var isCopied = false
 
     var serverDomainLink: String {
         let cleanSlug = slug.isEmpty ? "tu-nombre" : slug
-        return "https://nervehealthsystems.com/dr/\(cleanSlug)"
+        return "https://nervehealthsystems.com/autonomous-doctor/\(cleanSlug)"
     }
 
     var body: some View {
         SheetContainer(title: "Enlace de Reserva Online", dismiss: dismiss) {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Tu enlace oficial de la agenda en el servidor:")
+                Text("Tu página de reserva pública NERVE (base de pruebas):")
                     .font(.caption).foregroundColor(.nerveTextMuted)
 
                 HStack {
@@ -935,6 +940,7 @@ struct OnlineLinkSheet: View {
                         Image(systemName: isCopied ? "checkmark.circle.fill" : "doc.on.doc.fill")
                             .foregroundColor(isCopied ? .green : .nervePrimaryTeal)
                     }
+                    .disabled(!bookingEnabled || authVM.currentDoctor?.slug != slug)
                 }
                 .padding(12)
                 .background(Color.black.opacity(0.4))
@@ -942,16 +948,30 @@ struct OnlineLinkSheet: View {
 
                 CustomEditField(label: "Identificador Único (Slug)", text: $slug)
 
+                Toggle("Publicar agenda para reservas", isOn: $bookingEnabled)
+                    .tint(.nervePrimaryTeal)
+                    .foregroundColor(.white)
+
+                Text(bookingEnabled
+                    ? "La agenda será visible para quienes tengan este enlace. Comprueba los horarios y prueba la reserva antes de compartirlo."
+                    : "Tu agenda está privada. Configura primero los horarios y activa la publicación cuando esté lista.")
+                    .font(.footnote)
+                    .foregroundColor(bookingEnabled ? .orange : .nerveTextMuted)
+
                 SaveButton(isSaving: isSaving) {
                     isSaving = true
-                    _ = await authVM.updateAnyDoctorProfile(payload: ["slug": slug])
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: [
+                        "slug": slug.lowercased().trimmingCharacters(in: .whitespacesAndNewlines),
+                        "booking_enabled": bookingEnabled
+                    ])
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
                 }
             }
         }
         .onAppear {
             slug = authVM.currentDoctor?.slug ?? ""
+            bookingEnabled = authVM.currentDoctor?.bookingEnabled ?? false
         }
     }
 }
@@ -1004,19 +1024,20 @@ struct PublicProfileSheet: View {
                             .foregroundColor(.black)
                             .cornerRadius(10)
                         }
+                        .disabled(true)
                         .onChange(of: selectedPhotoItem) { oldValue, newItem in
                             Task {
                                 if let data = try? await newItem?.loadTransferable(type: Data.self) {
                                     isUploadingPhoto = true
                                     if let url = try? await SupabaseManager.shared.uploadImage(imageData: data, folder: "profile") {
-                                        _ = await authVM.updateAnyDoctorProfile(payload: ["profile_photo_url": url])
+                                        let didSave = await authVM.updateAnyDoctorProfile(payload: ["profile_photo_url": url])
                                     }
                                     isUploadingPhoto = false
                                 }
                             }
                         }
 
-                        Text("Recomendado: Imagen cuadrada de alta resolución.")
+                        Text("Carga de imagen pendiente de conectar al almacenamiento público seguro de NERVE.")
                             .font(.caption2).foregroundColor(.nerveTextMuted)
                     }
                 }
@@ -1033,9 +1054,9 @@ struct PublicProfileSheet: View {
 
                 SaveButton(isSaving: isSaving) {
                     isSaving = true
-                    _ = await authVM.updateAnyDoctorProfile(payload: ["bio": bio])
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: ["bio": bio])
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
                 }
             }
         }
@@ -1050,7 +1071,8 @@ struct ScheduleConfigSheet: View {
     @EnvironmentObject var authVM: AuthViewModel
     @Environment(\.dismiss) var dismiss
 
-    @State var breakEnabled = true
+    @State var durationMinutes = 30
+    @State var breakEnabled = false
     @State var breakStart = Date()
     @State var breakEnd = Date()
 
@@ -1076,6 +1098,19 @@ struct ScheduleConfigSheet: View {
     var body: some View {
         SheetContainer(title: "Horarios de Atención & Comida", dismiss: dismiss) {
             VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Text("Duración de la cita")
+                        .font(.subheadline)
+                        .foregroundColor(.white)
+                    Spacer()
+                    Picker("Minutos", selection: $durationMinutes) {
+                        ForEach(Array(stride(from: 10, through: 120, by: 5)), id: \.self) { minutes in
+                            Text("\(minutes) min").tag(minutes)
+                        }
+                    }
+                    .tint(.nervePrimaryTeal)
+                }
+
                 // Section: Days of Week
                 Text("DÍAS Y HORAS DE ATENCIÓN").font(.caption).bold().foregroundColor(.nerveTextMuted)
 
@@ -1143,19 +1178,47 @@ struct ScheduleConfigSheet: View {
                     }
                     let payload: [String: Any] = [
                         "schedule_settings": [
+                            "duration": durationMinutes,
                             "break_enabled": breakEnabled,
-                            "break_start": "14:00",
-                            "break_end": "15:00",
+                            "break_start": Self.hourMinute.string(from: breakStart),
+                            "break_end": Self.hourMinute.string(from: breakEnd),
                             "days": daysDict
                         ]
                     ]
-                    _ = await authVM.updateAnyDoctorProfile(payload: payload)
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: payload)
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
+                }
+            }
+        }
+        .onAppear {
+            guard let saved = authVM.currentDoctor?.scheduleSettings else { return }
+            durationMinutes = saved.duration ?? 30
+            breakEnabled = saved.breakEnabled ?? false
+            if let time = saved.breakStart, let date = Self.hourMinute.date(from: time) {
+                breakStart = date
+            }
+            if let time = saved.breakEnd, let date = Self.hourMinute.date(from: time) {
+                breakEnd = date
+            }
+            if let storedDays = saved.days {
+                for i in days.indices {
+                    if let day = storedDays[days[i].id] {
+                        days[i].active = day.active
+                        days[i].startStr = day.start
+                        days[i].endStr = day.end
+                    }
                 }
             }
         }
     }
+
+    private static let hourMinute: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        return formatter
+    }()
 }
 
 // MARK: - 10. Redes Sociales
@@ -1176,11 +1239,11 @@ struct SocialLinksSheet: View {
 
                 SaveButton(isSaving: isSaving) {
                     isSaving = true
-                    _ = await authVM.updateAnyDoctorProfile(payload: [
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: [
                         "social_links": ["website": website, "facebook": facebook, "instagram": instagram]
                     ])
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
                 }
             }
         }
@@ -1221,19 +1284,23 @@ struct GalleryConfigSheet: View {
                     .foregroundColor(.black)
                     .cornerRadius(14)
                 }
+                .disabled(true)
                 .onChange(of: selectedItem) { oldValue, newItem in
                     Task {
                         if let data = try? await newItem?.loadTransferable(type: Data.self) {
                             isUploading = true
                             if let url = try? await SupabaseManager.shared.uploadImage(imageData: data, folder: "gallery") {
                                 uploadedImages.append(url)
-                                _ = await authVM.updateAnyDoctorProfile(payload: ["gallery_images": uploadedImages])
+                                let didSave = await authVM.updateAnyDoctorProfile(payload: ["gallery_images": uploadedImages])
                             }
                             isUploading = false
                         }
                     }
                 }
 
+
+                Text("La subida de fotografías y flyers estará disponible al conectar el almacenamiento público de NERVE.")
+                    .font(.footnote).foregroundColor(.orange)
 
                 Text("Imágenes y Flyers Cargados (\(uploadedImages.count))")
                     .font(.caption).bold().foregroundColor(.nerveTextMuted)
@@ -1272,9 +1339,9 @@ struct GalleryConfigSheet: View {
 
                 SaveButton(isSaving: isSaving) {
                     isSaving = true
-                    _ = await authVM.updateAnyDoctorProfile(payload: ["gallery_images": uploadedImages])
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: ["gallery_images": uploadedImages])
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
                 }
             }
         }
@@ -1288,8 +1355,9 @@ struct GalleryConfigSheet: View {
 struct TeleconsultaConfigSheet: View {
     @EnvironmentObject var authVM: AuthViewModel
     @Environment(\.dismiss) var dismiss
-    @State var teleconsultaEnabled = true
-    @State var teleconsultaPrice = "750.0"
+    @State var teleconsultaEnabled = false
+    @State var teleconsultaPrice = "0"
+    @State var presencialPrice = "0"
     @State var isSaving = false
 
     var body: some View {
@@ -1298,23 +1366,27 @@ struct TeleconsultaConfigSheet: View {
                 Toggle("Habilitar Consultas Online por Videollamada", isOn: $teleconsultaEnabled)
                     .tint(.nervePrimaryTeal).foregroundColor(.white)
 
-                CustomEditField(label: "Precio por Teleconsulta ($ MXN)", text: $teleconsultaPrice)
+                CustomEditField(label: "Precio de consulta presencial ($ MXN)", text: $presencialPrice)
+                CustomEditField(label: "Precio por teleconsulta ($ MXN)", text: $teleconsultaPrice)
 
                 SaveButton(isSaving: isSaving) {
                     isSaving = true
-                    let priceVal = Double(teleconsultaPrice) ?? 750.0
-                    _ = await authVM.updateAnyDoctorProfile(payload: [
+                    let priceVal = Double(teleconsultaPrice) ?? 0.0
+                    let presencialVal = Double(presencialPrice) ?? 0.0
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: [
                         "teleconsulta_enabled": teleconsultaEnabled,
-                        "teleconsulta_price": priceVal
+                        "teleconsulta_price": priceVal,
+                        "presencial_price": presencialVal
                     ])
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
                 }
             }
         }
         .onAppear {
-            teleconsultaEnabled = authVM.currentDoctor?.teleconsultaEnabled ?? true
-            teleconsultaPrice = "\(authVM.currentDoctor?.teleconsultaPrice ?? 750.0)"
+            teleconsultaEnabled = authVM.currentDoctor?.teleconsultaEnabled ?? false
+            teleconsultaPrice = "\(authVM.currentDoctor?.teleconsultaPrice ?? 0)"
+            presencialPrice = "\(authVM.currentDoctor?.presencialPrice ?? 0)"
         }
     }
 }
@@ -1323,8 +1395,8 @@ struct TeleconsultaConfigSheet: View {
 struct PaymentsBankSheet: View {
     @EnvironmentObject var authVM: AuthViewModel
     @Environment(\.dismiss) var dismiss
-    @State var paymentMode = "anticipo"
-    @State var anticipoAmount = "50.0"
+    @State var paymentMode = "ninguno"
+    @State var anticipoAmount = "0"
     @State var bankName = ""
     @State var clabe = ""
     @State var beneficiary = ""
@@ -1337,7 +1409,7 @@ struct PaymentsBankSheet: View {
                 Text("Modo de Cobro en Línea").font(.caption).foregroundColor(.nerveTextMuted)
                 Picker("Modo", selection: $paymentMode) {
                     Text("Anticipo").tag("anticipo")
-                    Text("Pago Total").tag("total")
+                    Text("Pago Total").tag("completo")
                     Text("Sin Cobro").tag("ninguno")
                 }.pickerStyle(.segmented)
 
@@ -1345,51 +1417,30 @@ struct PaymentsBankSheet: View {
 
                 Divider().background(Color.nerveBorderSlate).padding(.vertical, 4)
 
-                Text("DATOS BANCARIOS PARA DEPÓSITOS").font(.caption).bold().foregroundColor(.nerveTextMuted)
+                Text("La conexión con Stripe Connect o Mercado Pago todavía no está validada en la base nueva. No introduzcas CLABE, RFC ni datos bancarios aquí.")
+                    .font(.footnote)
+                    .foregroundColor(.orange)
 
-                CustomEditField(label: "Nombre del Banco", text: $bankName)
-                CustomEditField(label: "Tarjeta de Débito / CLABE (16-18 dígitos)", text: $clabe)
-                CustomEditField(label: "Nombre del Titular de la Cuenta", text: $beneficiary)
-                CustomEditField(label: "RFC / ID Fiscal", text: $rfc)
-
-                Button(action: {
-                    if let url = URL(string: "https://nervehealth.app/dashboard/configuracion?tab=teleconsulta") {
-                        UIApplication.shared.open(url)
-                    }
-                }) {
-                    HStack {
-                        Image(systemName: "checkmark.seal.fill")
-                        Text("Verificar Cuenta con Stripe Connect")
-                            .fontWeight(.bold)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .background(Color.blue.opacity(0.2))
-                    .foregroundColor(.blue)
-                    .cornerRadius(14)
-                }
-                .padding(.top, 6)
+                Text("Estos ajustes solo guardan una preferencia administrativa; no cobran automáticamente a pacientes.")
+                    .font(.caption)
+                    .foregroundColor(.nerveTextMuted)
 
                 SaveButton(isSaving: isSaving) {
                     isSaving = true
-                    let antVal = Double(anticipoAmount) ?? 50.0
-                    _ = await authVM.updateAnyDoctorProfile(payload: [
+                    let antVal = Double(anticipoAmount) ?? 0.0
+                    let didSave = await authVM.updateAnyDoctorProfile(payload: [
                         "payment_mode": paymentMode,
-                        "anticipo_amount": antVal,
-                        "bank_name": bankName,
-                        "bank_account_clabe": clabe,
-                        "bank_beneficiary_name": beneficiary,
-                        "bank_rfc": rfc
+                        "anticipo_amount": antVal
                     ])
                     isSaving = false
-                    dismiss()
+                    if didSave { dismiss() }
                 }
             }
         }
         .onAppear {
             let doc = authVM.currentDoctor
-            paymentMode = doc?.paymentMode ?? "anticipo"
-            anticipoAmount = "\(doc?.anticipoAmount ?? 50.0)"
+            paymentMode = doc?.paymentMode ?? "ninguno"
+            anticipoAmount = "\(doc?.anticipoAmount ?? 0)"
             bankName = doc?.bankName ?? ""
             clabe = doc?.bankAccountClabe ?? ""
             beneficiary = doc?.bankBeneficiaryName ?? ""
@@ -1581,6 +1632,7 @@ struct SubscriptionOptionCard: View {
 
 // MARK: - Reusable Sheet Layout Helper
 struct SheetContainer<Content: View>: View {
+    @EnvironmentObject private var authVM: AuthViewModel
     let title: String
     let dismiss: DismissAction
     let content: Content
@@ -1608,6 +1660,14 @@ struct SheetContainer<Content: View>: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
+                        if let error = authVM.errorMessage, !error.isEmpty {
+                            Label(error, systemImage: "exclamationmark.triangle.fill")
+                                .font(.footnote)
+                                .foregroundColor(.orange)
+                                .padding(12)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                        }
                         content
                     }
                     .padding(20)
@@ -1630,11 +1690,15 @@ struct InventoryConfigSheet: View {
     @State private var newItemCategory = "Medicamento"
     @State private var newItemQty = "10"
     @State private var newItemPrice = "150"
+    @State private var moduleError: String?
 
     var body: some View {
         SheetContainer(title: "Inventario & Medicamentos", dismiss: dismiss) {
             VStack(alignment: .leading, spacing: 14) {
-                WebAdviseCard(message: "Para carga masiva de medicamentos, escaneo de códigos de barra e importación de insumos, te recomendamos usar la versión web de PC en nervehealthsystems.com")
+                if let moduleError {
+                    Label(moduleError, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote).foregroundColor(.orange)
+                }
 
                 HStack {
                     Text("Insumos en Clínica")
@@ -1671,7 +1735,7 @@ struct InventoryConfigSheet: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.name ?? "Insumo")
                                     .font(.subheadline).bold().foregroundColor(.white)
-                                Text("Categoría: \(item.category ?? "General")")
+                                Text("SKU: \(item.category ?? "Sin clave")")
                                     .font(.caption).foregroundColor(.nerveTextMuted)
                             }
                             Spacer()
@@ -1708,13 +1772,14 @@ struct InventoryConfigSheet: View {
                     ScrollView {
                         VStack(spacing: 12) {
                             CustomEditField(label: "Nombre del Medicamento / Insumo", text: $newItemName)
-                            CustomEditField(label: "Categoría", text: $newItemCategory)
+                            CustomEditField(label: "Clave / SKU", text: $newItemCategory)
                             CustomEditField(label: "Cantidad en Existencia", text: $newItemQty)
                             CustomEditField(label: "Precio Unitario ($ MXN)", text: $newItemPrice)
 
                             SaveButton(isSaving: false) {
-                                await addInventoryItem()
-                                showAddModal = false
+                                if await addInventoryItem() {
+                                    showAddModal = false
+                                }
                             }
                         }
                         .padding(20)
@@ -1730,38 +1795,43 @@ struct InventoryConfigSheet: View {
     }
 
     func loadInventory() async {
-        guard let cid = authVM.currentDoctor?.clinicId else { return }
-        let res: [InventoryItemModel]? = try? await SupabaseManager.shared.request(
-            endpoint: "inventory_items?clinic_id=eq.\(cid)&order=name.asc"
-        )
-        await MainActor.run {
-            items = res ?? []
-            isLoading = false
+        do {
+            let res: [InventoryItemModel] = try await SupabaseManager.shared.request(
+                endpoint: "inventory_items?order=name.asc"
+            )
+            items = res
+            moduleError = nil
+        } catch {
+            moduleError = error.localizedDescription
         }
+        isLoading = false
     }
 
-    func addInventoryItem() async {
-        guard let cid = authVM.currentDoctor?.clinicId, !newItemName.isEmpty else { return }
-        let qty = Int(newItemQty) ?? 1
-        let price = Double(newItemPrice) ?? 0.0
-
-        let bodyObj: [String: Any] = [
-            "clinic_id": cid,
-            "name": newItemName,
-            "category": newItemCategory,
-            "quantity": qty,
-            "price": price,
-            "min_stock": 5
-        ]
-        if let jsonData = try? JSONSerialization.data(withJSONObject: bodyObj) {
-            let _: [InventoryItemModel]? = try? await SupabaseManager.shared.request(
-                endpoint: "inventory_items",
-                method: "POST",
-                headers: ["Prefer": "return=representation"],
-                body: jsonData
-            )
+    func addInventoryItem() async -> Bool {
+        guard !newItemName.trimmingCharacters(in: .whitespaces).isEmpty,
+              let qty = Int(newItemQty), qty >= 0,
+              let price = Double(newItemPrice), price >= 0 else {
+            moduleError = "Revisa nombre, existencia y precio del insumo."
+            return false
         }
-        await loadInventory()
+        let bodyObj: [String: Any] = [
+            "name": newItemName, "sku": newItemCategory,
+            "stock": qty, "sale_price": price, "purchase_price": 0,
+            "min_stock_alert": 5
+        ]
+        do {
+            let jsonData = try JSONSerialization.data(withJSONObject: bodyObj)
+            let _: [InventoryItemModel] = try await SupabaseManager.shared.request(
+                endpoint: "inventory_items", method: "POST", body: jsonData
+            )
+            newItemName = ""
+            moduleError = nil
+            await loadInventory()
+            return true
+        } catch {
+            moduleError = error.localizedDescription
+            return false
+        }
     }
 }
 
@@ -1769,82 +1839,182 @@ struct InventoryConfigSheet: View {
 struct FinancesConfigSheet: View {
     @EnvironmentObject var authVM: AuthViewModel
     @Environment(\.dismiss) var dismiss
-    @State private var completedAppsCount: Int = 0
-    @State private var estimatedRevenue: Double = 0.0
+
+    @State private var expenses: [ClinicExpenseModel] = []
+    @State private var completedAppointments: Int = 0
     @State private var isLoading = true
+    @State private var showNewExpense = false
+    @State private var isSavingExpense = false
+    @State private var moduleError: String?
+    @State private var newConcept = ""
+    @State private var newCategory = "Operación"
+    @State private var newAmount = ""
 
-    var body: some View {
-        SheetContainer(title: "Finanzas e Ingresos del Consultorio", dismiss: dismiss) {
-            VStack(alignment: .leading, spacing: 16) {
-                WebAdviseCard(message: "Para exportar balances contables, gráficas mensuales y comprobantes de cobro, ingresa a la versión web de PC en nervehealthsystems.com")
-
-                Text("Resumen Financiero").font(.caption).foregroundColor(.nerveTextMuted)
-
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Ingresos Estimados").font(.caption).foregroundColor(.nerveTextMuted)
-                        Text("$\(String(format: "%.2f", estimatedRevenue)) MXN")
-                            .font(.title3).bold().foregroundColor(.nervePrimaryTeal)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.black.opacity(0.3))
-                    .cornerRadius(12)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Consultas Atendidas").font(.caption).foregroundColor(.nerveTextMuted)
-                        Text("\(completedAppsCount) Citas")
-                            .font(.title3).bold().foregroundColor(.white)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.black.opacity(0.3))
-                    .cornerRadius(12)
-                }
-
-                Divider().background(Color.nerveBorderSlate)
-
-                Text("Desglose por Método de Cobro").font(.caption).foregroundColor(.nerveTextMuted)
-
-                VStack(spacing: 10) {
-                    HStack {
-                        Image(systemName: "banknote.fill").foregroundColor(.green)
-                        Text("Pago Presencial en Consultorio")
-                            .font(.subheadline).foregroundColor(.white)
-                        Spacer()
-                        Text("Activo").font(.caption).bold().foregroundColor(.green)
-                    }
-                    HStack {
-                        Image(systemName: "creditcard.fill").foregroundColor(.blue)
-                        Text("Pagos en Línea (Stripe / MercadoPago)")
-                            .font(.subheadline).foregroundColor(.white)
-                        Spacer()
-                        Text("Sincronizado").font(.caption).bold().foregroundColor(.blue)
-                    }
-                }
-                .padding(12)
-                .background(Color.black.opacity(0.3))
-                .cornerRadius(12)
-            }
-        }
-        .onAppear {
-            Task { await loadFinances() }
-        }
+    private var totalExpenses: Double {
+        expenses.reduce(0.0) { $0 + $1.amount }
+    }
+    private var formattedExpenses: String {
+        totalExpenses.formatted(.currency(code: "MXN"))
+    }
+    private var csvSummary: String {
+        let header = "concepto,categoria,monto_mxn,fecha\n"
+        return header + expenses.map { item in
+            let c = item.concept.replacingOccurrences(of: "\"", with: "\"\"")
+            let category = item.category.replacingOccurrences(of: "\"", with: "\"\"")
+            return "\"\(c)\",\"\(category)\",\(item.amount),\(item.expenseDate ?? "")"
+        }.joined(separator: "\n")
     }
 
-    func loadFinances() async {
-        guard let cid = authVM.currentDoctor?.clinicId else { return }
-        let apps: [AppointmentModel]? = try? await SupabaseManager.shared.request(
-            endpoint: "appointments?clinic_id=eq.\(cid)"
-        )
-        if let validApps = apps {
-            let count = validApps.filter { $0.status == "Completado" || $0.status == "En sala" }.count
-            await MainActor.run {
-                completedAppsCount = count
-                let price = authVM.currentDoctor?.presencialPrice ?? 350.0
-                estimatedRevenue = Double(count) * price
-                isLoading = false
+    var body: some View {
+        SheetContainer(title: "Finanzas e Ingresos", dismiss: dismiss) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Registros del consultorio")
+                    .font(.caption).foregroundColor(.nerveTextMuted)
+
+                if let moduleError {
+                    Label(moduleError, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote).foregroundColor(.orange)
+                }
+                if isLoading {
+                    ProgressView().tint(.nervePrimaryTeal)
+                } else {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Gastos registrados").font(.caption).foregroundColor(.nerveTextMuted)
+                            Text(formattedExpenses).font(.title3.bold()).foregroundColor(.white)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Citas completadas").font(.caption).foregroundColor(.nerveTextMuted)
+                            Text("\(completedAppointments)").font(.title3.bold()).foregroundColor(.nervePrimaryTeal)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(14)
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+                }
+
+                Text("Los gastos son registros de NERVE. No equivalen a cobros bancarios conciliados.")
+                    .font(.footnote).foregroundColor(.nerveTextMuted)
+
+                HStack {
+                    Text("Gastos").font(.headline).foregroundColor(.white)
+                    Spacer()
+                    Button {
+                        showNewExpense = true
+                    } label: {
+                        Label("Registrar gasto", systemImage: "plus.circle.fill")
+                            .font(.caption.bold())
+                    }
+                    .tint(.nervePrimaryTeal)
+                }
+
+                if expenses.isEmpty && !isLoading {
+                    Text("Todavía no hay gastos registrados.")
+                        .font(.footnote).foregroundColor(.nerveTextMuted)
+                }
+                ForEach(expenses) { item in
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(item.concept).foregroundColor(.white)
+                            Text("\(item.category) · \(item.expenseDate ?? "Sin fecha")")
+                                .font(.caption).foregroundColor(.nerveTextMuted)
+                        }
+                        Spacer(minLength: 8)
+                        Text(item.amount.formatted(.currency(code: "MXN")))
+                            .font(.subheadline.bold()).foregroundColor(.white)
+                    }
+                    .padding(12)
+                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+                }
+
+                if !expenses.isEmpty {
+                    ShareLink(item: csvSummary) {
+                        Label("Compartir datos de gastos (CSV)", systemImage: "square.and.arrow.up")
+                    }
+                    .font(.subheadline).tint(.nervePrimaryTeal)
+                }
+
+                Text("Los pagos de Stripe y Mercado Pago aparecerán cuando se habilite su integración verificable.")
+                    .font(.caption).foregroundColor(.nerveTextMuted)
             }
+        }
+        .sheet(isPresented: $showNewExpense) {
+            ZStack {
+                Color.nerveBackground.ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack {
+                        Text("Registrar gasto").font(.title2.bold()).foregroundColor(.white)
+                        Spacer()
+                        Button { showNewExpense = false } label: {
+                            Image(systemName: "xmark.circle.fill").foregroundColor(.nerveTextMuted)
+                        }
+                    }
+                    CustomEditField(label: "Concepto", text: $newConcept)
+                    CustomEditField(label: "Categoría", text: $newCategory)
+                    CustomEditField(label: "Importe ($ MXN)", text: $newAmount)
+                        .keyboardType(.decimalPad)
+                    if let moduleError {
+                        Text(moduleError).font(.footnote).foregroundColor(.orange)
+                    }
+                    SaveButton(isSaving: isSavingExpense) {
+                        if await saveExpense() { showNewExpense = false }
+                    }
+                    Spacer()
+                }
+                .padding(22)
+            }
+        }
+        .onAppear { Task { await loadFinances() } }
+    }
+
+    @MainActor
+    private func loadFinances() async {
+        isLoading = true
+        do {
+            let current: [ClinicExpenseModel] = try await SupabaseManager.shared.request(
+                endpoint: "clinic_expenses"
+            )
+            expenses = current
+            let appointments: [AppointmentModel] = try await SupabaseManager.shared.request(
+                endpoint: "appointments"
+            )
+            completedAppointments = appointments.filter {
+                ["completed", "completado"].contains(($0.status ?? "").lowercased())
+            }.count
+            moduleError = nil
+        } catch {
+            moduleError = error.localizedDescription
+        }
+        isLoading = false
+    }
+
+    @MainActor
+    private func saveExpense() async -> Bool {
+        guard !newConcept.trimmingCharacters(in: .whitespaces).isEmpty,
+              let value = Double(newAmount.replacingOccurrences(of: ",", with: ".")),
+              value > 0, value.isFinite, value <= 1_000_000 else {
+            moduleError = "Escribe un concepto y un importe válido."
+            return false
+        }
+        isSavingExpense = true
+        defer { isSavingExpense = false }
+        do {
+            let payload: [String: Any] = [
+                "concept": newConcept, "category": newCategory, "amount": value
+            ]
+            let body = try JSONSerialization.data(withJSONObject: payload)
+            let _: [ClinicExpenseModel] = try await SupabaseManager.shared.request(
+                endpoint: "clinic_expenses", method: "POST", body: body
+            )
+            moduleError = nil
+            newConcept = ""
+            newAmount = ""
+            await loadFinances()
+            return true
+        } catch {
+            moduleError = error.localizedDescription
+            return false
         }
     }
 }
@@ -1852,65 +2022,20 @@ struct FinancesConfigSheet: View {
 // MARK: - 10. Asistente Médico NERVE AI
 struct AssistantAIConsultSheet: View {
     @Environment(\.dismiss) var dismiss
-    @State private var userPrompt = ""
-    @State private var chatHistory: [(role: String, text: String)] = [
-        ("ai", "¡Hola Doctor! Soy tu Asistente Médico Inteligente NERVE. ¿En qué te puedo ayudar hoy? (Sugerencias diagnósticas, dosificación o redactar notas clínicas).")
-    ]
-    @State private var isThinking = false
 
     var body: some View {
         SheetContainer(title: "Asistente Médico NERVE AI", dismiss: dismiss) {
-            VStack(alignment: .leading, spacing: 14) {
-                WebAdviseCard(message: "Para redactar historias clínicas complejas y trabajar en pantalla dividida, te recomendamos usar la versión web de PC en nervehealthsystems.com")
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(0..<chatHistory.count, id: \.self) { idx in
-                            let msg = chatHistory[idx]
-                            HStack {
-                                if msg.role == "user" { Spacer() }
-                                Text(msg.text)
-                                    .font(.subheadline)
-                                    .padding(12)
-                                    .background(msg.role == "user" ? Color.nervePrimaryTeal.opacity(0.3) : Color.black.opacity(0.4))
-                                    .foregroundColor(.white)
-                                    .cornerRadius(14)
-                                if msg.role == "ai" { Spacer() }
-                            }
-                        }
-                    }
-                }
-                .frame(maxHeight: 250)
-
-                HStack {
-                    TextField("Pregunta a NERVE AI...", text: $userPrompt)
-                        .padding(10)
-                        .background(Color.black.opacity(0.4))
-                        .cornerRadius(10)
-                        .foregroundColor(.white)
-
-                    Button(action: sendAIMessage) {
-                        Image(systemName: "paperplane.fill")
-                            .font(.system(size: 18))
-                            .foregroundColor(.nervePrimaryTeal)
-                            .padding(10)
-                    }
-                    .disabled(userPrompt.isEmpty || isThinking)
-                }
+            VStack(alignment: .leading, spacing: 18) {
+                Label("Integración pendiente", systemImage: "sparkles.rectangle.stack")
+                    .font(.headline)
+                    .foregroundColor(.nervePrimaryTeal)
+                Text("El asistente no tiene todavía un servicio de IA clínica verificado en el nuevo backend. Se ha deshabilitado la generación simulada de respuestas, diagnósticos y recomendaciones de medicamentos.")
+                    .font(.subheadline)
+                    .foregroundColor(.white)
+                Text("Agenda, expedientes, recetas y el resto de los módulos seguirán funcionando de manera independiente. Aquí se habilitará el asistente cuando exista un servicio real, controles de privacidad y pruebas clínicas.")
+                    .font(.footnote)
+                    .foregroundColor(.nerveTextMuted)
             }
-        }
-    }
-
-    func sendAIMessage() {
-        let text = userPrompt
-        userPrompt = ""
-        chatHistory.append(("user", text))
-        isThinking = true
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-            isThinking = false
-            let aiReply = "Basado en tu consulta sobre '\(text)': Se sugiere revisar antecedentes metabólicos, ajustar esquema según peso/talla y verificar interacciones de medicamentos."
-            chatHistory.append(("ai", aiReply))
         }
     }
 }
@@ -1937,7 +2062,7 @@ struct ReportsConfigSheet: View {
                     Divider().background(Color.nerveBorderSlate)
                     PlanFeatureRow(title: "Citas Atendidas con Éxito", value: "\(completedCount)")
                     Divider().background(Color.nerveBorderSlate)
-                    PlanFeatureRow(title: "Tasa de Cumplimiento", value: totalAppointmentsCount > 0 ? "\(Int(Double(completedCount)/Double(totalAppointmentsCount)*100))%" : "100%")
+                    PlanFeatureRow(title: "Tasa de Cumplimiento", value: totalAppointmentsCount > 0 ? "\(Int(Double(completedCount)/Double(totalAppointmentsCount)*100))%" : "Sin datos")
                 }
                 .padding(14)
                 .background(Color.black.opacity(0.3))
@@ -1957,7 +2082,7 @@ struct ReportsConfigSheet: View {
         await MainActor.run {
             totalPatientsCount = pats?.count ?? 0
             totalAppointmentsCount = apps?.count ?? 0
-            completedCount = apps?.filter { $0.status == "Completado" || $0.status == "En sala" }.count ?? 0
+            completedCount = apps?.filter { ["completed", "completado"].contains(($0.status ?? "").lowercased()) }.count ?? 0
         }
     }
 }

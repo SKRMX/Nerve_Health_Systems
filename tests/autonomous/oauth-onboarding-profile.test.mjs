@@ -89,12 +89,130 @@ try {
   assert.equal(later.status, 200);
   assert.equal(later.data.data.clinic_name, "Consultorio de pruebas");
   console.log("PASS: profile completed later, fields persist in NERVE PostgreSQL");
+
+  const settings = await request("/api/nerve/doctor/profile", "PATCH", {
+    social_links: { website: "https://example.com" },
+    schedule_settings: {
+      duration: 30,
+      break_enabled: false,
+      break_start: "14:00",
+      break_end: "15:00",
+      days: { "1": { active: true, start: "09:00", end: "18:00" } }
+    },
+    presencial_price: 350,
+    teleconsulta_price: 0,
+    anticipo_amount: 0,
+    payment_mode: "ninguno",
+    booking_enabled: false
+  }, cookie);
+  assert.equal(settings.status, 200, JSON.stringify(settings.data));
+  assert.equal(settings.data.data.schedule_settings.duration, 30);
+  assert.equal(settings.data.data.social_links.website, "https://example.com");
+  assert.equal(settings.data.data.presencial_price, 350);
+  console.log("PASS: mobile schedule, networks, service pricing persist");
+
+  const team = await request("/api/nerve/team", "GET", undefined, cookie);
+  assert.equal(team.status, 200, JSON.stringify(team.data));
+  assert.ok(team.data.data.some(member => member.id === userId));
+  console.log("PASS: mobile team directory includes the doctor in own clinic");
+
+  const inventory = await request("/api/nerve/inventory", "POST", {
+    name: "Elemento ficticio para prueba NERVE",
+    sku: "NERVE-QA",
+    stock: 3,
+    purchase_price: 12.5,
+    sale_price: 19.5,
+    min_stock_alert: 1
+  }, cookie);
+  assert.equal(inventory.status, 201, JSON.stringify(inventory.data));
+  const storedItems = await request("/api/nerve/inventory", "GET", undefined, cookie);
+  assert.equal(storedItems.status, 200, JSON.stringify(storedItems.data));
+  assert.equal(typeof storedItems.data.data[0].sale_price, "number");
+
+  const expense = await request("/api/nerve/expenses", "POST", {
+    concept: "Material sintético QA",
+    category: "Pruebas",
+    amount: 23.5
+  }, cookie);
+  assert.equal(expense.status, 201, JSON.stringify(expense.data));
+  const storedExpenses = await request("/api/nerve/expenses", "GET", undefined, cookie);
+  assert.equal(storedExpenses.status, 200, JSON.stringify(storedExpenses.data));
+  assert.equal(typeof storedExpenses.data.data[0].amount, "number");
+  console.log("PASS: inventory and expense CRUD persisted with native numeric types");
+
+  const newPatient = await request("/api/nerve/patients", "POST", {
+    first_name: "Paciente", last_name: "Sintético QA"
+  }, cookie);
+  assert.equal(newPatient.status, 201, JSON.stringify(newPatient.data));
+  const patientId = newPatient.data.data.id;
+
+  const record = await request("/api/nerve/records", "POST", {
+    patient_id: patientId,
+    diagnosis: "Validación automatizada",
+    clinical_notes: "Nota técnica ficticia sin información médica real",
+    prescription_details: [{
+      medication: "Insumo ficticio QA",
+      dosage: "No aplica",
+      instructions: "Validación exclusivamente técnica"
+    }]
+  }, cookie);
+  assert.equal(record.status, 201, JSON.stringify(record.data));
+  const medical = await request("/api/nerve/records", "GET", undefined, cookie);
+  assert.equal(medical.status, 200);
+  assert.ok(medical.data.data.some(item => item.id === record.data.data.id));
+
+  const prescriptions = await request(
+    "/api/nerve/prescriptions?patient_id=" + patientId, "GET", undefined, cookie
+  );
+  assert.equal(prescriptions.status, 200);
+  assert.ok(prescriptions.data.data.some(item =>
+    item.medical_record_id === record.data.data.id
+  ));
+  console.log("PASS: record and prescription saved atomically and readable");
+
+  const start = new Date(Date.now() + 2 * 86400000);
+  start.setUTCHours(14, 0, 0, 0);
+  const end = new Date(start.getTime() + 30 * 60000);
+  const appointment = await request("/api/nerve/appointments", "POST", {
+    patient_id: patientId, doctor_id: userId,
+    title: "Cita técnica de pruebas", appointment_type: "presencial",
+    start_time: start.toISOString(), end_time: end.toISOString()
+  }, cookie);
+  assert.equal(appointment.status, 201, JSON.stringify(appointment.data));
+  const appointmentId = appointment.data.data.id;
+  const list = await request(
+    "/api/nerve/appointments?from=" +
+      encodeURIComponent(new Date(start.getTime() - 3600000).toISOString()) +
+      "&to=" + encodeURIComponent(new Date(end.getTime() + 3600000).toISOString()),
+    "GET", undefined, cookie
+  );
+  assert.equal(list.status, 200, JSON.stringify(list.data));
+  assert.ok(list.data.data.some(item => item.id === appointmentId));
+
+  const status = await request("/api/nerve/appointments/" + appointmentId, "PATCH", {
+    status: "Completado"
+  }, cookie);
+  assert.equal(status.status, 200, JSON.stringify(status.data));
+  assert.equal(status.data.data.status, "completed");
+  const canceled = await request(
+    "/api/nerve/appointments/" + appointmentId, "DELETE", undefined, cookie
+  );
+  assert.equal(canceled.status, 200, JSON.stringify(canceled.data));
+  assert.equal(canceled.data.data.status, "cancelled");
+  console.log("PASS: agenda creates, lists, completes and cancels appointments");
 } catch (error) {
   console.error("FAIL: " + error.stack);
   process.exitCode = 1;
 } finally {
   try {
     if (clinicId) {
+      await client.query("DELETE FROM nerve.audit_log WHERE clinic_id=$1", [clinicId]);
+      await client.query("DELETE FROM public.prescriptions WHERE clinic_id=$1", [clinicId]);
+      await client.query("DELETE FROM public.medical_records WHERE clinic_id=$1", [clinicId]);
+      await client.query("DELETE FROM public.appointments WHERE clinic_id=$1", [clinicId]);
+      await client.query("DELETE FROM public.patients WHERE clinic_id=$1", [clinicId]);
+      await client.query("DELETE FROM public.inventory_items WHERE clinic_id=$1", [clinicId]);
+      await client.query("DELETE FROM public.clinic_expenses WHERE clinic_id=$1", [clinicId]);
       await client.query("DELETE FROM public.doctor_profiles WHERE clinic_id=$1", [clinicId]);
       await client.query("DELETE FROM public.users WHERE clinic_id=$1", [clinicId]);
       await client.query("DELETE FROM public.clinics WHERE id=$1", [clinicId]);

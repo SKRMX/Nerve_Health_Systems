@@ -8,7 +8,7 @@ export async function GET(request:Request){
  try{
   const actor=await getIdentity(request);requireRole(actor,["admin","doctor","receptionist"]);
   const {rows}=await getPool().query(
-    "SELECT id,clinic_id,name,sku,stock,purchase_price,sale_price,min_stock_alert,created_at " +
+    "SELECT id,clinic_id,name,sku,stock,purchase_price::double precision AS purchase_price,sale_price::double precision AS sale_price,min_stock_alert,created_at " +
     "FROM public.inventory_items WHERE clinic_id=$1 ORDER BY name LIMIT 1000",[actor.clinicId],
   );
   return NextResponse.json({data:rows},{headers:{"Cache-Control":"private, no-store"}});
@@ -30,7 +30,7 @@ export async function POST(request:Request){
     const result=await client.query(
       "INSERT INTO public.inventory_items" +
       "(clinic_id,name,sku,stock,purchase_price,sale_price,min_stock_alert) " +
-      "VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",
+      "VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,clinic_id,name,sku,stock,purchase_price::double precision AS purchase_price,sale_price::double precision AS sale_price,min_stock_alert,created_at",
       [actor.clinicId,name,sku,stock,buy,sell,min],
     );
     await client.query(

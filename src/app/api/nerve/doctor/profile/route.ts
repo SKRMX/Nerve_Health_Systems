@@ -14,7 +14,7 @@ const profileColumns = [
   "clinic_subtitle","clinic_address","clinic_phone","clinic_email",
   "clinic_city","clinic_state","clinic_postal_code","timezone",
   "footer_text","signature_label","template_style","page_size",
-  "teleconsulta_enabled","teleconsulta_price","payment_required",
+  "teleconsulta_enabled","teleconsulta_price","presencial_price","payment_required",
   "payment_mode","anticipo_amount","currency","country_code",
   "booking_enabled","whatsapp_reminders_enabled",
 ];
@@ -22,7 +22,7 @@ const profileColumns = [
 // PostgreSQL numeric(12,2) is serialized by node-postgres as a string.
 // The native SwiftUI DoctorProfileModel expects JSON numbers for display.
 // Convert read-only amounts to numbers; write paths still retain numeric precision.
-const nativeNumericFields = new Set(["teleconsulta_price", "anticipo_amount"]);
+const nativeNumericFields = new Set(["teleconsulta_price", "presencial_price", "anticipo_amount"]);
 const selected = profileColumns.map(column =>
   nativeNumericFields.has(column)
     ? "p." + column + "::double precision AS " + column
@@ -112,6 +112,59 @@ export async function PATCH(request: Request) {
       changes.schedule_settings = JSON.stringify(schedule);
     }
 
+    // Settings shared by mobile and web, with explicit validation.
+    if (Object.hasOwn(input, "social_links")) {
+      const links = input.social_links;
+      if (!links || typeof links !== "object" || Array.isArray(links)) {
+        throw new AccessError(400, "Las redes sociales tienen un formato inválido");
+      }
+      const accepted: Record<string, string> = {};
+      for (const [key, value] of Object.entries(links as Record<string, unknown>)) {
+        if (!["website", "facebook", "instagram", "tiktok", "youtube", "whatsapp"].includes(key) ||
+            typeof value !== "string" || value.length > 500) {
+          throw new AccessError(400, "Enlace no admitido");
+        }
+        if (value.trim()) {
+          let u: URL;
+          try { u = new URL(value.trim()); }
+          catch { throw new AccessError(400, "El enlace debe ser una URL válida"); }
+          if (u.protocol !== "https:" && u.protocol !== "http:") {
+            throw new AccessError(400, "Enlace no permitido");
+          }
+        }
+        accepted[key] = value.trim();
+      }
+      changes.social_links = JSON.stringify(accepted);
+    }
+
+    if (Object.hasOwn(input, "gallery_images")) {
+      const images = input.gallery_images;
+      if (!Array.isArray(images) || images.length > 12 ||
+          !images.every(v => typeof v === "string" && v.length <= 2000 &&
+            /^https:\/\/nervehealthsystems\.com\/api\/nerve\/attachments\/[a-f0-9-]+$/i.test(v))) {
+        throw new AccessError(400, "Las imágenes deben haberse subido previamente a NERVE");
+      }
+      changes.gallery_images = JSON.stringify(images);
+    }
+
+    for (const key of ["teleconsulta_price", "presencial_price", "anticipo_amount"]) {
+      if (!Object.hasOwn(input, key)) continue;
+      const amount = input[key];
+      if (typeof amount !== "number" || !Number.isFinite(amount) || amount < 0 ||
+          amount > 10000000 || Math.round(amount * 100) !== amount * 100) {
+        throw new AccessError(400, "El importe debe ser válido y tener máximo dos decimales");
+      }
+      changes[key] = amount;
+    }
+
+    if (Object.hasOwn(input, "payment_mode")) {
+      const mode = input.payment_mode;
+      if (!["ninguno", "anticipo", "completo"].includes(String(mode))) {
+        throw new AccessError(400, "Modo de cobro inválido");
+      }
+      changes.payment_mode = mode;
+    }
+
     let newClinicName: string | null = null;
     if (Object.hasOwn(input, "clinic_name")) {
       requireRole(actor, ["admin"]);
@@ -122,6 +175,37 @@ export async function PATCH(request: Request) {
     }
 
     const profile = await transaction(async client => {
+      if (changes.booking_enabled === true) {
+        // Never publish an auto-generated empty consultorio using fallback
+        // business hours. Publishing requires the doctor and schedule to be
+        // explicitly configured in NERVE.
+        const current = await client.query<{
+          slug: string | null;
+          full_name: string | null;
+          specialty: string | null;
+          license_number: string | null;
+          schedule_settings: { days?: Record<string,{active?:boolean}> };
+        }>(
+          "SELECT slug,full_name,specialty,license_number,schedule_settings " +
+          "FROM public.doctor_profiles WHERE clinic_id=$1 AND user_id=$2",
+          [actor.clinicId,actor.userId],
+        );
+        const data = current.rows[0];
+        if (!data) throw new AccessError(404, "Perfil médico no encontrado");
+        const slug = changes.slug ?? data.slug;
+        const fullName = changes.full_name ?? data.full_name;
+        const specialty = changes.specialty ?? data.specialty;
+        const license = changes.license_number ?? data.license_number;
+        const schedule = changes.schedule_settings
+          ? JSON.parse(String(changes.schedule_settings)) as { days?: Record<string,{active?:boolean}> }
+          : data.schedule_settings;
+        const days = schedule?.days ?? {};
+        if (!slug || !fullName || !specialty || !license ||
+            !Object.values(days).some(day => day.active === true)) {
+          throw new AccessError(409,
+            "Antes de publicar completa tu nombre, especialidad, cédula, enlace y al menos un día de atención.");
+        }
+      }
       if (newClinicName) {
         await client.query(
           "UPDATE public.clinics SET name=$2,updated_at=now() WHERE id=$1",
@@ -133,7 +217,7 @@ export async function PATCH(request: Request) {
         const assignments = Object.keys(changes).map(field => {
           values.push(changes[field]);
           return field + "=$" + values.length +
-            (field === "schedule_settings" ? "::jsonb" : "");
+            (["schedule_settings", "social_links", "gallery_images"].includes(field) ? "::jsonb" : "");
         });
         const enforceBooking = changes.booking_enabled === true;
         values.push(enforceBooking, changes.slug ?? null);
