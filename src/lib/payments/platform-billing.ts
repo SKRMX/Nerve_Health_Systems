@@ -39,25 +39,13 @@ export async function initiateSubscription(tier: 'solo' | 'pro' = 'solo'): Promi
     }
   }
 
-  if (platform === 'ios') {
-    // iOS Native (Apple App Store In-App Purchases / StoreKit)
-    console.log('[Native Billing] Triggering Apple In-App Purchase for tier:', tier);
-    // In production build with RevenueCat / Capacitor Purchase plugin:
-    // const purchases = await Purchases.purchaseProduct(tier === 'pro' ? 'nerve_clinic_pro' : 'nerve_doctor_solo');
+  if (platform === 'ios' || platform === 'android') {
+    // Capacitor has not yet been connected to RevenueCat's native SDK.
+    // Do not report a successful purchase or unlock medical features.
+    // NERVE's separate SwiftUI iOS app uses the verified RevenueCat SDK.
     return {
-      success: true,
-      message: 'Redirigiendo a Apple App Store In-App Purchase...'
-    };
-  }
-
-  if (platform === 'android') {
-    // Android Native (Google Play Billing)
-    console.log('[Native Billing] Triggering Google Play Billing for tier:', tier);
-    // In production build with Google Play Billing plugin:
-    // const purchase = await PlayBilling.purchase(tier === 'pro' ? 'nerve_clinic_pro' : 'nerve_doctor_solo');
-    return {
-      success: true,
-      message: 'Redirigiendo a Google Play Billing...'
+      success: false,
+      message: 'Las compras nativas aún no están habilitadas en esta versión. No se realizó ningún cargo.'
     };
   }
 
