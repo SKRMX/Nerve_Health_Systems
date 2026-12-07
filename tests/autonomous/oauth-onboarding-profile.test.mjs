@@ -1,6 +1,8 @@
+import { assertIsolatedDevelopmentQA } from "./qa-guard.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+assertIsolatedDevelopmentQA();
 
 const base = "http://localhost:3001";
 const client = new pg.Pool({ connectionString: process.env.NERVE_DATABASE_URL });

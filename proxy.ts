@@ -10,13 +10,14 @@ import { updateSession } from "@/lib/supabase/middleware";
  * autonomous-dashboard and autonomous-register verify /api/nerve/me before
  * providing data. Production cutover will remove this temporary split.
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   if (
     pathname.startsWith("/api/nerve/") ||
     pathname === "/autonomous-login" ||
     pathname === "/autonomous-register" ||
-    pathname === "/autonomous-dashboard" ||
+    (pathname === "/autonomous-dashboard" || pathname.startsWith("/autonomous-dashboard/")) ||
+    pathname === "/autonomous-clinic" ||
     pathname.startsWith("/autonomous-doctor/") ||
     (process.env.NERVE_BACKEND_MODE === "autonomous" && (
       pathname.startsWith("/dr/") ||

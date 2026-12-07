@@ -1,7 +1,9 @@
+import { assertIsolatedDevelopmentQA } from "./qa-guard.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, randomInt } from "node:crypto";
 import pg from "pg";
+assertIsolatedDevelopmentQA();
 
 const {Client}=pg;
 const base=process.env.NERVE_TEST_BASE_URL||"http://127.0.0.1:3001";

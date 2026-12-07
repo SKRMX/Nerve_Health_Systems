@@ -1,6 +1,8 @@
+import { assertIsolatedDevelopmentQA } from "./qa-guard.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+assertIsolatedDevelopmentQA();
 
 const base = "http://localhost:3001";
 assert.ok(process.env.NERVE_DATABASE_URL, "Only run against configured NERVE development DB");
@@ -130,6 +132,41 @@ try {
   const denySelf=await http("PATCH","/api/nerve/team/"+a.admin.id,{active:false},a.admin.cookie);
   assert.equal(denySelf.status,403);
   console.log("PASS: Clinic dashboards isolated by tenant, role admin only, staff activation audited");
+
+  // Clinic plan includes up to ten active physicians, counting the administrator.
+  // Seed inactive employee identities directly in isolated dev DB; only the public
+  // PATCH endpoint may activate seats, and the 11th must be rejected.
+  for (let seat = 0; seat < 9; seat++) {
+    const doctorId = randomUUID();
+    const doctorEmail = "nerve-seat-" + tag + "-" + seat + "@example.invalid";
+    await db.query('INSERT INTO public."user"(id,name,email,"emailVerified") VALUES($1,$2,$3,false)',
+      [doctorId, "Médico QA " + seat, doctorEmail]);
+    users.push(doctorId);
+    await db.query(
+      "INSERT INTO public.users(id,clinic_id,role,first_name,last_name,email,active) " +
+      "VALUES($1,$2,'doctor','Médico',$3,$4,false)",
+      [doctorId,a.id,"QA " + seat,doctorEmail],
+    );
+    const seatResult=await http("PATCH","/api/nerve/team/"+doctorId,{active:true},a.admin.cookie);
+    assert.equal(seatResult.status,seat<8?200:409,
+      "Seat " + (seat+3) + " returned " + seatResult.status + ": " + JSON.stringify(seatResult.data));
+  }
+  const seats=await db.query(
+    "SELECT count(*)::int AS total FROM public.users " +
+    "WHERE clinic_id=$1 AND role IN('admin','doctor') AND active",[a.id]);
+  assert.equal(seats.rows[0].total,10);
+  console.log("PASS: ten doctor seats allowed, eleventh denied by API");
+
+  const receptionist=await signup("ReceptionQA");
+  await db.query(
+    "INSERT INTO public.users(id,clinic_id,role,first_name,last_name,email,active) " +
+    "VALUES($1,$2,'receptionist','Recepción','QA',$3,true)",
+    [receptionist.id,a.id,receptionist.email]);
+  assert.equal((await http("GET","/api/nerve/patients",undefined,receptionist.cookie)).status,200);
+  assert.equal((await http("GET","/api/nerve/records",undefined,receptionist.cookie)).status,403);
+  assert.equal((await http("GET","/api/nerve/team",undefined,receptionist.cookie)).status,403);
+  assert.equal((await http("GET",path,undefined,receptionist.cookie)).status,403);
+  console.log("PASS: reception can see patients but cannot access clinical notes or clinic management");
 
   await grant(a.id,a.admin.id,"nerve_clinic",new Date(Date.now()-86400000));
   assert.equal((await http("GET",path,undefined,a.admin.cookie)).status,403);

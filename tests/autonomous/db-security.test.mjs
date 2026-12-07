@@ -1,7 +1,9 @@
+import { assertIsolatedDevelopmentQA } from "./qa-guard.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+assertIsolatedDevelopmentQA();
 
 const { Client } = pg;
 
