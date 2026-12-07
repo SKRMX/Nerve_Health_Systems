@@ -1031,7 +1031,7 @@ struct PublicProfileSheet: View {
                                 if let data = try? await newItem?.loadTransferable(type: Data.self) {
                                     isUploadingPhoto = true
                                     if let url = try? await SupabaseManager.shared.uploadImage(imageData: data, folder: "profile") {
-                                        let didSave = await authVM.updateAnyDoctorProfile(payload: ["profile_photo_url": url])
+                                        _ = await authVM.updateAnyDoctorProfile(payload: ["profile_photo_url": url])
                                     }
                                     isUploadingPhoto = false
                                 }
@@ -1292,7 +1292,7 @@ struct GalleryConfigSheet: View {
                             isUploading = true
                             if let url = try? await SupabaseManager.shared.uploadImage(imageData: data, folder: "gallery") {
                                 uploadedImages.append(url)
-                                let didSave = await authVM.updateAnyDoctorProfile(payload: ["gallery_images": uploadedImages])
+                                _ = await authVM.updateAnyDoctorProfile(payload: ["gallery_images": uploadedImages])
                             }
                             isUploading = false
                         }

@@ -129,6 +129,30 @@ try {
   assert.equal(storedItems.status, 200, JSON.stringify(storedItems.data));
   assert.equal(typeof storedItems.data.data[0].sale_price, "number");
 
+  const inventoryId = inventory.data.data.id;
+  const invalidStock = await request("/api/nerve/inventory/" + inventoryId, "PATCH", {
+    stock: -1
+  }, cookie);
+  assert.equal(invalidStock.status, 400, JSON.stringify(invalidStock.data));
+  const unlistedField = await request("/api/nerve/inventory/" + inventoryId, "PATCH", {
+    clinic_id: clinicId
+  }, cookie);
+  assert.equal(unlistedField.status, 400, JSON.stringify(unlistedField.data));
+  const modifiedItem = await request("/api/nerve/inventory/" + inventoryId, "PATCH", {
+    name: "Producto sintético actualizado", stock: 5, purchase_price: 17.25,
+    sale_price: 24.75, min_stock_alert: 2
+  }, cookie);
+  assert.equal(modifiedItem.status, 200, JSON.stringify(modifiedItem.data));
+  assert.equal(modifiedItem.data.data.stock, 5);
+  assert.equal(modifiedItem.data.data.purchase_price, 17.25);
+  assert.equal(modifiedItem.data.data.min_stock_alert, 2);
+  const removedItem = await request("/api/nerve/inventory/" + inventoryId, "DELETE", undefined, cookie);
+  assert.equal(removedItem.status, 200, JSON.stringify(removedItem.data));
+  const afterRemove = await request("/api/nerve/inventory", "GET", undefined, cookie);
+  assert.equal(afterRemove.status, 200);
+  assert.ok(!afterRemove.data.data.some(item => item.id === inventoryId));
+  console.log("PASS: native inventory create/edit/delete, invalid stock and forbidden fields");
+
   const expense = await request("/api/nerve/expenses", "POST", {
     concept: "Material sintético QA",
     category: "Pruebas",
