@@ -155,6 +155,34 @@ struct PerfilView: View {
 
                 ScrollView {
                     VStack(spacing: 20) {
+                        if authVM.needsProfileSetup {
+                            Button {
+                                activeSheet = .doctorInfo
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "person.crop.circle.badge.checkmark")
+                                        .font(.title2)
+                                        .foregroundColor(.nervePrimaryTeal)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Completa tu perfil profesional")
+                                            .font(.subheadline.bold())
+                                            .foregroundColor(.white)
+                                        Text("Agrega tu especialidad y datos del consultorio cuando quieras.")
+                                            .font(.caption)
+                                            .foregroundColor(.nerveTextMuted)
+                                            .multilineTextAlignment(.leading)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.bold())
+                                        .foregroundColor(.nervePrimaryTeal)
+                                }
+                                .padding(16)
+                                .liquidGlassCard(cornerRadius: 18)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
                         // Dynamic Profile Header Card with Doctor's Real Photo
                         HStack(spacing: 16) {
                             if let photoUrl = authVM.currentDoctor?.profilePhotoUrl, !photoUrl.isEmpty, let url = URL(string: photoUrl) {

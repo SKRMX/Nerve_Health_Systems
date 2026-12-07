@@ -7,13 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A88D00000000000000000002 /* Core/NerveSocialSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = B88D00000000000000000002 /* Core/NerveSocialSignIn.swift */; };
+		A88D00000000000000000013 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = A88D00000000000000000012 /* GoogleSignIn */; };
+		A88D00000000000000000001 /* Logo_Nerve_IOS.icon in Resources */ = {isa = PBXBuildFile; fileRef = B88D00000000000000000001 /* Logo_Nerve_IOS.icon */; };
 		A67EA4B9E181AA0000000013 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = A67EA4B9E181AA0000000012 /* RevenueCat */; };
 		A10000012C50000000000001 /* NerveApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000012C50000000000001 /* NerveApp.swift */; };
 		A10000022C50000000000002 /* Theme/LiquidGlassStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000022C50000000000002 /* Theme/LiquidGlassStyle.swift */; };
 		A10000032C50000000000003 /* Core/SupabaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000032C50000000000003 /* Core/SupabaseManager.swift */; };
 		A10000042C50000000000004 /* ViewModels/AuthViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000042C50000000000004 /* ViewModels/AuthViewModel.swift */; };
 		A10000052C50000000000005 /* Views/Auth/LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000052C50000000000005 /* Views/Auth/LoginView.swift */; };
-		A10000062C50000000000006 /* Views/Auth/RegisterWizardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000062C50000000000006 /* Views/Auth/RegisterWizardView.swift */; };
 		A10000072C50000000000007 /* Views/Main/MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000072C50000000000007 /* Views/Main/MainTabView.swift */; };
 		A10000082C50000000000008 /* Views/Main/DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000082C50000000000008 /* Views/Main/DashboardView.swift */; };
 		A10000092C50000000000009 /* Views/Main/AgendaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000092C50000000000009 /* Views/Main/AgendaView.swift */; };
@@ -26,16 +28,18 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A67EA4B9E181AA0000000014 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A67EA4B9E181AA0000000013 /* RevenueCat in Frameworks */,); runOnlyForDeploymentPostprocessing = 0; };
+		A67EA4B9E181AA0000000014 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A67EA4B9E181AA0000000013 /* RevenueCat in Frameworks */,
+				A88D00000000000000000013 /* GoogleSignIn in Frameworks */,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B88D00000000000000000002 /* Core/NerveSocialSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/NerveSocialSignIn.swift; sourceTree = "<group>"; };
+		B88D00000000000000000001 /* Logo_Nerve_IOS.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Logo_Nerve_IOS.icon; sourceTree = "<group>"; };
 		B10000012C50000000000001 /* NerveApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NerveApp.swift; sourceTree = "<group>"; };
 		B10000022C50000000000002 /* Theme/LiquidGlassStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme/LiquidGlassStyle.swift; sourceTree = "<group>"; };
 		B10000032C50000000000003 /* Core/SupabaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/SupabaseManager.swift; sourceTree = "<group>"; };
 		B10000042C50000000000004 /* ViewModels/AuthViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewModels/AuthViewModel.swift; sourceTree = "<group>"; };
 		B10000052C50000000000005 /* Views/Auth/LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Auth/LoginView.swift; sourceTree = "<group>"; };
-		B10000062C50000000000006 /* Views/Auth/RegisterWizardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Auth/RegisterWizardView.swift; sourceTree = "<group>"; };
 		B10000072C50000000000007 /* Views/Main/MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Main/MainTabView.swift; sourceTree = "<group>"; };
 		B10000082C50000000000008 /* Views/Main/DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Main/DashboardView.swift; sourceTree = "<group>"; };
 		B10000092C50000000000009 /* Views/Main/AgendaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Main/AgendaView.swift; sourceTree = "<group>"; };
@@ -62,13 +66,14 @@
 			children = (
 				B10000012C50000000000001 /* NerveApp.swift */,
 				B10000142C50000000000014 /* Assets.xcassets */,
+				B88D00000000000000000001 /* Logo_Nerve_IOS.icon */,
 				B10000022C50000000000002 /* Theme/LiquidGlassStyle.swift */,
 				B10000032C50000000000003 /* Core/SupabaseManager.swift */,
 				B10000132C50000000000013 /* Core/StoreKitManager.swift */,
+				B88D00000000000000000002 /* Core/NerveSocialSignIn.swift */,
 				B10000152C50000000000015 /* Core/NotificationManager.swift */,
 				B10000042C50000000000004 /* ViewModels/AuthViewModel.swift */,
 				B10000052C50000000000005 /* Views/Auth/LoginView.swift */,
-				B10000062C50000000000006 /* Views/Auth/RegisterWizardView.swift */,
 				B10000072C50000000000007 /* Views/Main/MainTabView.swift */,
 				B10000082C50000000000008 /* Views/Main/DashboardView.swift */,
 				B10000092C50000000000009 /* Views/Main/AgendaView.swift */,
@@ -97,7 +102,8 @@
 			name = NERVE;
 			productName = NERVE;
 			productReference = C10000012C50000000000001 /* NERVE.app */;
-			packageProductDependencies = (A67EA4B9E181AA0000000012 /* RevenueCat */,);
+			packageProductDependencies = (A67EA4B9E181AA0000000012 /* RevenueCat */,
+				A88D00000000000000000012 /* GoogleSignIn */,);
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -126,7 +132,7 @@
 			mainGroup = D10000012C50000000000001;
 			productRefGroup = D10000012C50000000000001;
 			projectDirPath = "";
-			packageReferences = (A67EA4B9E181AA0000000011 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,);
+			packageReferences = (A67EA4B9E181AA0000000011 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */, A88D00000000000000000011 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,);
 			projectRoot = "";
 			targets = (
 				E10000012C50000000000001 /* NERVE */,
@@ -144,7 +150,6 @@
 				A10000032C50000000000003 /* Core/SupabaseManager.swift in Sources */,
 				A10000042C50000000000004 /* ViewModels/AuthViewModel.swift in Sources */,
 				A10000052C50000000000005 /* Views/Auth/LoginView.swift in Sources */,
-				A10000062C50000000000006 /* Views/Auth/RegisterWizardView.swift in Sources */,
 				A10000072C50000000000007 /* Views/Main/MainTabView.swift in Sources */,
 				A10000082C50000000000008 /* Views/Main/DashboardView.swift in Sources */,
 				A10000092C50000000000009 /* Views/Main/AgendaView.swift in Sources */,
@@ -152,6 +157,7 @@
 				A10000112C50000000000011 /* Views/Main/ExpedientesView.swift in Sources */,
 				A10000122C50000000000012 /* Views/Main/PerfilView.swift in Sources */,
 				A10000132C50000000000013 /* Core/StoreKitManager.swift in Sources */,
+				A88D00000000000000000002 /* Core/NerveSocialSignIn.swift in Sources */,
 				A10000152C50000000000015 /* Core/NotificationManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -164,6 +170,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000142C50000000000014 /* Assets.xcassets in Resources */,
+				A88D00000000000000000001 /* Logo_Nerve_IOS.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -173,9 +180,11 @@
 		J10000012C50000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Logo_Nerve_IOS;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				NERVE_GOOGLE_IOS_CLIENT_ID = "";
+				NERVE_GOOGLE_REVERSED_CLIENT_ID = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NERVE/DevInfo.plist;
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "NERVE requiere Face ID para la autenticación biométrica de tu consultorio.";
@@ -205,10 +214,14 @@
 		J10000022C50000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Logo_Nerve_IOS;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = NERVE/NERVE.entitlements;
+				NERVE_GOOGLE_IOS_CLIENT_ID = "";
+				NERVE_GOOGLE_REVERSED_CLIENT_ID = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NERVE/ReleaseInfo.plist;
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "NERVE requiere Face ID para la autenticación biométrica de tu consultorio.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "NERVE requiere acceso a la cámara para tomar fotos de perfil y adjuntar documentos al expediente.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "NERVE requiere acceso a la fototeca para cargar fotos de perfil y logotipos de recetas.";
@@ -379,10 +392,12 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		A88D00000000000000000011 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/google/GoogleSignIn-iOS.git"; requirement = {kind = upToNextMajorVersion; minimumVersion = 10.1.0; }; };
 		A67EA4B9E181AA0000000011 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm.git"; requirement = {kind = upToNextMajorVersion; minimumVersion = 5.89.0; }; };
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A88D00000000000000000012 /* GoogleSignIn */ = {isa = XCSwiftPackageProductDependency; package = A88D00000000000000000011 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */; productName = GoogleSignIn; };
 		A67EA4B9E181AA0000000012 /* RevenueCat */ = {isa = XCSwiftPackageProductDependency; package = A67EA4B9E181AA0000000011 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */; productName = RevenueCat; };
 /* End XCSwiftPackageProductDependency section */
 

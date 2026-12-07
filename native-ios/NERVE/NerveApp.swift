@@ -20,8 +20,12 @@ struct NerveApp: App {
             }
             .preferredColorScheme(.dark)
             .onAppear {
+                // Push permission is requested later from notification settings,
+                // never over the Apple/Google sign-in screen.
                 StoreKitManager.shared.configure()
-                NotificationManager.shared.requestAuthorization()
+            }
+            .onOpenURL { url in
+                NerveGoogleSignIn.handleRedirect(url)
             }
         }
     }

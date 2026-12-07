@@ -4,14 +4,16 @@ import Security
 struct NerveAuthUser: Decodable {
     let id: String
     let email: String?
+    let name: String?
 }
 
 private struct NerveSessionResponse: Decodable {
     let user: NerveAuthUser?
 }
 
-private struct NerveEmailAuthResponse: Decodable {
+private struct NerveSocialAuthResponse: Decodable {
     let user: NerveAuthUser?
+    let token: String?
 }
 
 private struct NerveStoredSession: Codable {
@@ -117,33 +119,39 @@ final class SupabaseManager {
     }
 
     private func acquireSession(_ data: Data, response: HTTPURLResponse) throws -> NerveAuthUser {
-        guard let token = response.value(forHTTPHeaderField: "set-auth-token"),
-              !token.isEmpty,
-              let user = try JSONDecoder().decode(NerveEmailAuthResponse.self, from: data).user else {
+        let decoded = try JSONDecoder().decode(NerveSocialAuthResponse.self, from: data)
+        guard let user = decoded.user,
+              let token = response.value(forHTTPHeaderField: "set-auth-token") ?? decoded.token,
+              !token.isEmpty else {
             throw NerveAuthError.invalidResponse
         }
         storeSession(NerveStoredSession(token: token, userId: user.id))
         return user
     }
 
-    func signIn(email: String, password: String) async throws -> NerveAuthUser {
-        let data = try JSONSerialization.data(withJSONObject: ["email": email, "password": password])
-        let (bytes, response) = try await execute(
-            path: "/api/nerve/auth/sign-in/email", method: "POST", body: data,
-            authenticated: false
-        )
-        return try acquireSession(bytes, response: response)
-    }
-
-    func signUp(email: String, password: String, fullName: String) async throws -> NerveAuthUser? {
-        let data = try JSONSerialization.data(withJSONObject: [
-            "email": email, "password": password, "name": fullName
+    // Verified Apple/Google ID tokens are exchanged for a Better Auth session.
+    // Tokens are never persisted; only the server-issued session is kept in Keychain.
+    func signInWithSocialToken(
+        provider: String,
+        identityToken: String,
+        nonce: String? = nil
+    ) async throws -> NerveAuthUser {
+        guard ["apple", "google"].contains(provider), !identityToken.isEmpty else {
+            throw NerveAuthError.invalidResponse
+        }
+        var identity: [String: String] = ["token": identityToken]
+        if let nonce, !nonce.isEmpty { identity["nonce"] = nonce }
+        let body = try JSONSerialization.data(withJSONObject: [
+            "provider": provider,
+            "idToken": identity
         ])
-        let (bytes, response) = try await execute(
-            path: "/api/nerve/auth/sign-up/email", method: "POST", body: data,
+        let (data, response) = try await execute(
+            path: "/api/nerve/auth/sign-in/social",
+            method: "POST",
+            body: body,
             authenticated: false
         )
-        return try acquireSession(bytes, response: response)
+        return try acquireSession(data, response: response)
     }
 
     func restoreVerifiedSession() async throws -> NerveAuthUser {

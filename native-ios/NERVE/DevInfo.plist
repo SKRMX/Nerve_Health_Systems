@@ -11,6 +11,15 @@
   <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
   <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
   <key>LSRequiresIPhoneOS</key><true/>
+  <key>NerveGoogleClientID</key><string>$(NERVE_GOOGLE_IOS_CLIENT_ID)</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>com.nervehealth.app.google</string>
+      <key>CFBundleURLSchemes</key>
+      <array><string>$(NERVE_GOOGLE_REVERSED_CLIENT_ID)</string></array>
+    </dict>
+  </array>
   <key>NSFaceIDUsageDescription</key><string>Usamos Face ID para proteger el acceso a tu consultorio.</string>
   <key>NSCameraUsageDescription</key><string>NERVE necesita la cámara para tomar fotografías de perfil.</string>
   <key>NSPhotoLibraryUsageDescription</key><string>NERVE necesita la fototeca para elegir imágenes del consultorio.</string>

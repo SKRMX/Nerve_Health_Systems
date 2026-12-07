@@ -1,177 +1,157 @@
 import SwiftUI
+import AuthenticationServices
 
 struct LoginView: View {
-    @EnvironmentObject var authVM: AuthViewModel
-    @State private var showRegisterSheet: Bool = false
+    @EnvironmentObject private var authVM: AuthViewModel
+    @State private var pendingAppleNonce = ""
 
     var body: some View {
-        ZStack {
-            // Dark Background with Ambient Glowing Orbs
-            Color.nerveBackground
-                .ignoresSafeArea()
+        GeometryReader { geometry in
+            ZStack {
+                Color.nerveBackground.ignoresSafeArea()
 
-            VStack {
-                Spacer()
+                Circle()
+                    .fill(Color.nervePrimaryTeal.opacity(0.18))
+                    .frame(width: 300, height: 300)
+                    .blur(radius: 95)
+                    .offset(x: geometry.size.width * 0.43, y: -geometry.size.height * 0.29)
+                    .accessibilityHidden(true)
 
-                // Brand Hero Header
-                VStack(spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .fill(Color.nervePrimaryTeal.opacity(0.15))
-                            .frame(width: 90, height: 90)
-                            .blur(radius: 10)
+                Circle()
+                    .fill(Color.blue.opacity(0.12))
+                    .frame(width: 250, height: 250)
+                    .blur(radius: 100)
+                    .offset(x: -geometry.size.width * 0.5, y: geometry.size.height * 0.27)
+                    .accessibilityHidden(true)
 
-                        Image("NerveLogo")
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: 70, height: 70)
-                    }
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 80)
 
-                    Text("NERVE")
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
-                        .tracking(3)
-
-                    Text("SISTEMA CLÍNICO NATIVO")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(.nervePrimaryTeal)
-                        .tracking(2.5)
-                }
-
-                Spacer()
-
-                // Liquid Glass Login Form Container
-                VStack(spacing: 20) {
-                    Text("Iniciar Sesión")
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .foregroundColor(.white)
-
-                    Text("Accede a tu consultorio médico")
-                        .font(.caption)
-                        .foregroundColor(.nerveTextMuted)
-
-                    #if DEBUG
-                    Button("Comprobar conexión con NERVE Dev") {
-                        Task { await authVM.checkBackend() }
-                    }
-                    .font(.caption)
-                    .foregroundColor(.nervePrimaryTeal)
-                    if let status = authVM.backendStatus {
-                        Text(status)
-                            .font(.caption2)
-                            .foregroundColor(.nerveTextMuted)
-                            .multilineTextAlignment(.center)
-                    }
-                    #endif
-
-                    if let success = authVM.successMessage {
-                        Text(success)
-                            .font(.caption)
-                            .foregroundColor(.nervePrimaryTeal)
-                            .multilineTextAlignment(.center)
-                    }
-
-                    if let error = authVM.errorMessage {
-                        Text(error)
-                            .font(.caption)
-                            .foregroundColor(.nerveStatusRed)
-                            .multilineTextAlignment(.center)
-                            .padding(10)
-                            .background(Color.nerveStatusRed.opacity(0.1))
-                            .cornerRadius(12)
-                    }
-
-                    // Email Field
-                    HStack {
-                        Image(systemName: "envelope.fill")
-                            .foregroundColor(.nerveTextMuted)
-                        TextField("Correo Electrónico", text: $authVM.emailInput)
-                            .textInputAutocapitalization(.never)
-                            .keyboardType(.emailAddress)
-                            .foregroundColor(.white)
-                    }
-                    .padding()
-                    .background(Color.black.opacity(0.4))
-                    .cornerRadius(16)
-
-                    // Password Field
-                    HStack {
-                        Image(systemName: "lock.fill")
-                            .foregroundColor(.nerveTextMuted)
-                        SecureField("Contraseña", text: $authVM.passwordInput)
-                            .foregroundColor(.white)
-                    }
-                    .padding()
-                    .background(Color.black.opacity(0.4))
-                    .cornerRadius(16)
-
-                    // Main Submit Button
-                    Button(action: {
-                        Task {
-                            await authVM.login()
-                        }
-                    }) {
-                        HStack {
-                            if authVM.isLoading {
-                                ProgressView()
-                                    .progressViewStyle(CircularProgressViewStyle(tint: .black))
-                            } else {
-                                Text("Entrar a la App")
-                                    .fontWeight(.bold)
+                        VStack(spacing: 15) {
+                            ZStack {
+                                Circle()
+                                    .fill(Color.nervePrimaryTeal.opacity(0.14))
+                                    .frame(width: 105, height: 105)
+                                    .blur(radius: 16)
+                                Image("NerveLogo")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 78, height: 78)
                             }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(Color.nervePrimaryTeal)
-                        .foregroundColor(.black)
-                        .cornerRadius(16)
-                    }
-                    .disabled(authVM.isLoading)
 
-                    // Face ID Button
-                    Button(action: {
-                        authVM.authenticateWithFaceID()
-                    }) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "faceid")
-                                .font(.system(size: 22))
-                                .foregroundColor(.nervePrimaryTeal)
-                            Text("Acceso Rápido con Face ID")
+                            Text("NERVE")
+                                .font(.system(size: 39, weight: .bold, design: .rounded))
+                                .tracking(4)
+                                .foregroundStyle(.white)
+
+                            Text("Tu consultorio, bajo control.")
                                 .font(.subheadline)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.white)
+                                .foregroundStyle(.white.opacity(0.65))
                         }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(Color.white.opacity(0.08))
-                        .cornerRadius(16)
-                    }
+                        .padding(.bottom, 52)
 
-                    // Register Wizard Switcher
-                    Button(action: {
-                        showRegisterSheet = true
-                    }) {
-                        HStack {
-                            Text("¿No tienes cuenta?")
-                                .foregroundColor(.nerveTextMuted)
-                            Text("Regístrate aquí")
-                                .fontWeight(.bold)
-                                .foregroundColor(.nervePrimaryTeal)
+                        VStack(spacing: 16) {
+                            VStack(spacing: 7) {
+                                Text("Bienvenido a NERVE")
+                                    .font(.title2.weight(.bold))
+                                    .foregroundStyle(.white)
+                                Text("Inicia sesión o crea tu cuenta en segundos.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.white.opacity(0.65))
+                                    .multilineTextAlignment(.center)
+                            }
+                            .padding(.bottom, 8)
+
+                            SignInWithAppleButton(
+                                .continue,
+                                onRequest: { request in
+                                    pendingAppleNonce = NerveNonce.create()
+                                    request.nonce = NerveNonce.hash(pendingAppleNonce)
+                                    request.requestedScopes = [.email, .fullName]
+                                },
+                                onCompletion: { result in
+                                    let nonce = NerveNonce.hash(pendingAppleNonce)
+                                    pendingAppleNonce = ""
+                                    Task {
+                                        await authVM.signInWithApple(result: result, nonce: nonce)
+                                    }
+                                }
+                            )
+                            .signInWithAppleButtonStyle(.white)
+                            .frame(height: 54)
+                            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                            .disabled(authVM.isLoading)
+                            .accessibilityLabel("Continuar con Apple")
+
+                            Button {
+                                Task { await authVM.signInWithGoogle() }
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Text("G")
+                                        .font(.system(size: 21, weight: .bold))
+                                        .foregroundStyle(Color(red: 0.21, green: 0.42, blue: 0.87))
+                                    Text("Continuar con Google")
+                                        .font(.system(size: 16, weight: .semibold))
+                                        .foregroundStyle(.white)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 54)
+                                .background(Color.white.opacity(0.09),
+                                            in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                        .strokeBorder(.white.opacity(0.16), lineWidth: 1)
+                                )
+                            }
+                            .disabled(authVM.isLoading)
+                            .accessibilityLabel("Continuar con Google")
+
+                            if authVM.isLoading {
+                                ProgressView("Verificando tu cuenta…")
+                                    .tint(.nervePrimaryTeal)
+                                    .foregroundStyle(.white)
+                                    .padding(.top, 3)
+                            }
+
+                            if let message = authVM.errorMessage {
+                                Text(message)
+                                    .font(.footnote)
+                                    .foregroundStyle(Color.nerveStatusRed)
+                                    .multilineTextAlignment(.center)
+                                    .padding(12)
+                                    .frame(maxWidth: .infinity)
+                                    .background(Color.nerveStatusRed.opacity(0.12),
+                                                in: RoundedRectangle(cornerRadius: 12))
+                                    .accessibilityAddTraits(.updatesFrequently)
+                            }
+
+                            Label("Completarás tus datos profesionales después, desde tu perfil.",
+                                  systemImage: "checkmark.shield")
+                                .font(.footnote)
+                                .foregroundStyle(.white.opacity(0.65))
+                                .multilineTextAlignment(.center)
+                                .padding(.top, 8)
                         }
-                        .font(.footnote)
+                        .padding(24)
+                        .liquidGlassCard(cornerRadius: 28)
+                        .padding(.horizontal, 20)
+
+                        Spacer(minLength: 60)
+
+                        HStack(spacing: 20) {
+                            Link("Privacidad", destination: URL(string: "https://nervehealthsystems.com/legal/privacidad")!)
+                            Link("Términos de uso", destination: URL(string: "https://nervehealthsystems.com/legal/terminos")!)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .padding(.bottom, 30)
                     }
+                    .frame(maxWidth: 510)
+                    .frame(minHeight: geometry.size.height)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(26)
-                .liquidGlassCard(cornerRadius: 28)
-                .padding(.horizontal, 20)
-
-                Spacer()
             }
-        }
-        .sheet(isPresented: $showRegisterSheet) {
-            RegisterWizardView()
-                .environmentObject(authVM)
         }
     }
 }
