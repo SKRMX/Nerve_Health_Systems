@@ -25,3 +25,14 @@
 - Profesional: archivos de hasta 10 MiB, máximo acumulado por clínica 1 GiB.
 - Clínica: archivos de hasta 10 MiB, máximo acumulado por clínica 5 GiB.
 - Las cuotas se comprueban en el backend bajo bloqueo transaccional de la clínica para resistir cargas paralelas.
+
+
+## Publicación del backend — 7 de diciembre de 2026
+- Código publicado desde commit `9832beb` en el proceso `nerve-autonomous-freemium`, puerto loopback 3006, Nginx `app.nervehealthsystems.com` apunta a 3006.
+- Compilación Next.js de producción y TypeScript correctos. Verificadas rutas de salud, planes, agenda y textos legales (HTTP 200), API clínica sin sesión (401), OAuth Google y Apple activo, sitio principal operativo.
+- Base `nerve_autonomous`: nueva migración `006_public_booking_quota.sql`, respaldo `/root/nerve-backups/nerve_autonomous_before_freemium_20261207.dump`. Los conteos después del despliegue permanecieron en 2 pacientes, 2 usuarios, 0 citas y 0 expedientes.
+- Copia del vhost anterior: `/root/nerve-backups/app.nervehealthsystems.com.before-freemium.20261207.conf`; portal previo en el puerto 3005 para rollback solo del frontend.
+- **Importante:** la web heredada `nervehealthsystems.com` aún tiene antiguas rutas de checkout/Stripe/Mercado Pago ajenas al portal autónomo. No usar ni anunciar esos flujos; deben retirarse de la web principal antes de comercializar suscripciones. La configuración de Nginx de la web principal no se confirmó bloqueada y no debe asumirse que lo esté.
+- RevenueCat: no se pudo crear `NERVE Web` con RevenueCat Billing porque la cuenta RevenueCat no tiene una cuenta Stripe vinculada. Solo existen productos Test Store; iOS carece de credenciales App Store Connect y clave IAP. NO hay cobros comerciales activos.
+- Notificaciones automáticas y videollamadas requieren integración del proveedor. La mera pertenencia a un plan premium no las hace disponibles sin el servicio externo.
+- Falta validar una compra de prueba, restauración/cancelación, webhooks autenticados, OTP o prueba de control de los medios de contacto y limpieza de hashes de cuota.
