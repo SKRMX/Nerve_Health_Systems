@@ -211,7 +211,7 @@ export function PlanPage() {
   const tiers=[
     {title:"NERVE Inicio",tier:"free",subtitle:"Esenciales para tu consulta",features:["Agenda y pacientes","Expedientes e historia clínica","Recetas básicas","Sin costes por cita interna"]},
     {title:"NERVE Profesional",tier:"professional",subtitle:"Herramientas para crecer",features:["Todo lo de Inicio","Página y reservas públicas gratuitas para pacientes","Videoconsulta y recordatorios cuando estén integrados","Inventario, archivos, finanzas y reportes"]},
-    {title:"NERVE Clínica",tier:"clinic",subtitle:"Administración de equipos",features:["Todo lo de Profesional","Dashboard por médico","Gestión de colaboradores","Hasta 3 médicos activos"]},
+    {title:"NERVE Clínica",tier:"clinic",subtitle:"Administración de equipos",features:["Todo lo de Profesional","Dashboard por médico","Gestión de colaboradores","Hasta 10 médicos activos"]},
   ];
   return <div>
     <SectionHeader eyebrow="Suscripciones" title="Tu plan NERVE"
@@ -225,8 +225,8 @@ export function PlanPage() {
       {tiers.map(t=><article key={t.tier} className={cardClass+" flex flex-col p-6 "+(identity.plan.tier===t.tier?"border-teal-500/30":"")}>
         <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-bold">{t.title}</h2><p className="mt-1 text-xs text-slate-400">{t.subtitle}</p></div>
           {identity.plan.tier===t.tier&&<CheckCircle2 size={20} className="text-teal-400"/>}</div>
-        <p className="mt-4 text-2xl font-bold">{t.tier==="free"?"Gratis":t.tier==="professional"?"$249 MXN/mes":"$699 MXN/mes"}</p>
-        <p className="mt-1 text-xs text-slate-400">{t.tier==="professional"?"O $2,490 MXN/año":t.tier==="clinic"?"O $6,990 MXN/año":"Sin tarjeta ni periodo de prueba"}</p>
+        <p className="mt-4 text-2xl font-bold">{t.tier==="free"?"Gratis":t.tier==="professional"?"$249 MXN/mes":"$1,999 MXN/mes"}</p>
+        <p className="mt-1 text-xs text-slate-400">{t.tier==="professional"?"O $2,490 MXN/año":t.tier==="clinic"?"O $19,990 MXN/año":"Sin tarjeta ni periodo de prueba"}</p>
         <ul className="my-7 flex-1 space-y-3">{t.features.map(f=><li key={f} className="flex gap-2.5 text-sm text-slate-300">
           <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-teal-400"/>{f}</li>)}</ul>
         <p className="text-xs leading-relaxed text-slate-500">

@@ -3,7 +3,7 @@
 ## Estado verificado: implementación en rama de desarrollo, NO desplegada
 Implementado en `feature/self-hosted-backend` (Mac mini) y la app nativa local `~/Desktop/NERVE/nerve_ios`. **NO se ha activado cobro, webhook de producción ni se ha hecho despliegue a la web pública.**
 
-La propuesta comercial más reciente sigue SIN aprobar: Inicio gratis, Profesional $249 MXN/mes, Clínica $699 MXN/mes hasta 3 médicos; la posible promoción fundacional $149 es tentativa. Ninguna de esas cifras está fijada en el código o presentada como oferta vigente. App Store Connect carece de productos reales, así que RevenueCat hoy solo tiene productos Test Store.
+La propuesta comercial más reciente sigue SIN aprobar: Inicio gratis, Profesional $249 MXN/mes, Clínica $1,999 MXN/mes hasta 10 médicos; la posible promoción fundacional $149 es tentativa. Ninguna de esas cifras está fijada en el código o presentada como oferta vigente. App Store Connect carece de productos reales, así que RevenueCat hoy solo tiene productos Test Store.
 
 ## Política técnica implementada
 - `src/lib/autonomous/plans.ts`: el servidor calcula **free | professional | clinic** desde `nerve.revenuecat_clinic_state`, exigiendo `subscription_status='active'`, `period_end` válido y no vencido y `entitlement_key` reconocido.
@@ -13,7 +13,7 @@ La propuesta comercial más reciente sigue SIN aprobar: Inicio gratis, Profesion
 - Clínica: lo anterior, sumado a reportes consolidados entre médicos, administración de personal y Dashboard de Clínica. El acceso a panel multi-médico exige **rol admin y plan clinic verificado**.
 - `GET /api/nerve/plan`: devuelve plan verificado, límites, capacidades y rol del usuario autenticado, con `Cache-Control: private, no-store`.
 - Rutas protegidas en el backend: inventario POST/PATCH/DELETE, gastos GET/POST, reportes, equipo GET/PATCH, personalización de perfil y dashboard.
-- `PATCH /api/nerve/team/[id]` activa/desactiva solamente médicos y recepción de la propia clínica; utiliza bloqueo de fila de clínica para limitar **3 médicos activos** incluso con solicitudes concurrentes; no permite desactivar administradores ni auto-desactivación.
+- `PATCH /api/nerve/team/[id]` activa/desactiva solamente médicos y recepción de la propia clínica; utiliza bloqueo de fila de clínica para limitar **10 médicos activos** incluso con solicitudes concurrentes; no permite desactivar administradores ni auto-desactivación.
 - El límite de 3 corresponde a la **propuesta comercial actual**; aún no hay soporte de cobro por asientos extras. No permite invitar personal nuevo porque falta completar el onboarding autenticado y la vinculación segura.
 - Los médicos normales no reciben reportes multi-médico ni listado administrativo por pertenecer a la misma clínica.
 

@@ -119,7 +119,7 @@ export default function ClinicDashboard() {
         </section>
         <section className="rounded-2xl border border-white/10 bg-slate-900 p-5">
           <h2 className="text-xl font-semibold">Personal contratado y accesos</h2>
-          <p className="mt-2 text-sm text-slate-400">Activa o suspende acceso de médicos y recepción. Máximo 3 médicos activos en el plan Clínica inicial.</p>
+          <p className="mt-2 text-sm text-slate-400">Activa o suspende acceso de médicos y recepción. Máximo 10 médicos activos en el plan Clínica.</p>
           {staffError&&<p role="alert" className="mt-4 text-amber-300">{staffError}</p>}
           <div className="mt-4 space-y-3">
             {staff.map(member=><div key={member.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-3">

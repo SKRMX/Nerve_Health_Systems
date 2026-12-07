@@ -48,11 +48,11 @@ export const planLimits: Record<NervePlan, {
 }> = {
   free: {maxDoctors:1,maxReceptionists:0,publicBookingsPerPatientDay:0,maxAttachmentBytesPerFile:0,maxClinicalStorageBytes:0},
   professional: {maxDoctors:1,maxReceptionists:0,publicBookingsPerPatientDay:2,maxAttachmentBytesPerFile:10*1024*1024,maxClinicalStorageBytes:1024*1024*1024},
-  clinic: {maxDoctors:3,maxReceptionists:999,publicBookingsPerPatientDay:2,maxAttachmentBytesPerFile:10*1024*1024,maxClinicalStorageBytes:5*1024*1024*1024},
+  clinic: {maxDoctors:10,maxReceptionists:999,publicBookingsPerPatientDay:2,maxAttachmentBytesPerFile:10*1024*1024,maxClinicalStorageBytes:5*1024*1024*1024},
 };
 export const nervePricesMXN = {
   professional: {monthly:249,annual:2490},
-  clinic: {monthly:699,annual:6990},
+  clinic: {monthly:1999,annual:19990},
 } as const;
 
 export async function getVerifiedPlan(clinicId:string):Promise<NervePlan>{

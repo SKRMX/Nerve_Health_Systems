@@ -9,9 +9,9 @@ NERVE es un sistema de **gestión del médico**, no una app de pacientes. Los pa
 
 ## Niveles sugeridos (precios tentativos MXN)
 
-| Función | NERVE Inicio · Gratis | NERVE Profesional · **$249/mes** | NERVE Clínica · **$699/mes** |
+| Función | NERVE Inicio · Gratis | NERVE Profesional · **$249/mes** | NERVE Clínica · **$1,999/mes** |
 |---|---|---|---|
-| Profesionales | 1 | 1 | Hasta 3, extra por definir |
+| Profesionales | 1 | 1 | Hasta 10, extra por definir |
 | Agenda manual | Ilimitada | Ilimitada | Compartida por equipo |
 | Pacientes, notas y lectura de expedientes | Incluidos | Incluidos | Incluidos |
 | Generación de recetas PDF básicas | Incluida | Incluida | Incluida |
@@ -65,7 +65,7 @@ NERVE es un sistema de **gestión del médico**, no una app de pacientes. Los pa
 ## Decisiones comerciales por cerrar
 
 1. Precio Profesional de lista y promoción fundacional ($249 / $149, sugeridos).
-2. Si la clínica incluye 3 médicos a $699 o cotización por cantidad de usuarios.
+2. Plan Clínica acordado: hasta 10 médicos por $1,999 MXN/mes. Anual propuesto: $19,990 MXN.
 3. Qué nivel de galería, branding, soporte e indicadores estará realmente listo al lanzar.
 4. WhatsApp: proveedor, costo real por evento, opt-in y precios por paquete; evitar costos variables ilimitados.
 5. Cómo sincronizar derechos de acceso desde compras App Store a web, respetando las pautas de Apple.

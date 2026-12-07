@@ -60,12 +60,12 @@ for (const feature of ["clinical.basic","files.read"]) {
 }
 assert.equal(policy.nervePricesMXN.professional.monthly,249);
 assert.equal(policy.nervePricesMXN.professional.annual,2490);
-assert.equal(policy.nervePricesMXN.clinic.monthly,699);
-assert.equal(policy.nervePricesMXN.clinic.annual,6990);
+assert.equal(policy.nervePricesMXN.clinic.monthly,1999);
+assert.equal(policy.nervePricesMXN.clinic.annual,19990);
 assert.equal(policy.hasPlanFeature("professional", "inventory.write"), true);
 assert.equal(policy.hasPlanFeature("professional", "team.view"), false);
 assert.equal(policy.hasPlanFeature("clinic", "clinic.dashboard"), true);
-assert.equal(policy.planPublicData("clinic").limits.maxDoctors, 3);
+assert.equal(policy.planPublicData("clinic").limits.maxDoctors, 10);
 const actor = { clinicId: "clinic-alpha", role: "admin", userId: "admin-one" };
 databaseRow = record("nerve_clinic", "expired");
 await assert.rejects(() => policy.requirePlanFeature(actor, "clinic.dashboard"),

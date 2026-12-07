@@ -3,7 +3,7 @@
 ## Precios propuestos, sujetos a validación con las tiendas
 - NERVE Inicio: $0 MXN. Un médico: agenda interna, pacientes, expedientes, notas clínicas y recetas básicas. Sin reservas públicas, video, recordatorios automáticos, inventario editable, finanzas ni reportes premium.
 - NERVE Profesional: $249 MXN/mes o $2,490 MXN/año (equivalente $207.50/mes), un médico. Reservas públicas sin cobro a pacientes, teleconsulta, recordatorios cuando se configure el proveedor, inventario editable, finanzas y reportes.
-- NERVE Clínica: $699 MXN/mes o $6,990 MXN/año (equivalente $582.50/mes). Hasta tres médicos, administración de equipo y Dashboard Clínica, con funciones de Profesional.
+- NERVE Clínica: $1,999 MXN/mes o $19,990 MXN/año (equivalente $1,665.83/mes, propuesta de dos mensualidades gratis). Hasta diez médicos, administración de equipo y Dashboard Clínica, con funciones de Profesional.
 - Son precios de propuesta, no facturación vigente; requieren productos reales, impuestos, políticas de cancelación y pruebas. NERVE no cobra por cada reserva de paciente.
 
 ## Reservas públicas
