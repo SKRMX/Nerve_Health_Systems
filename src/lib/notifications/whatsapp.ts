@@ -107,11 +107,11 @@ export async function sendWhatsApp({ to, message, clinicId }: SendWhatsAppParams
 
     if (!response.ok) {
       const errorMsg = result?.message || result?.error || `HTTP ${response.status}`;
-      console.error(`[WhatsApp] Error en ${clinic.name} (${response.status}):`, JSON.stringify(result));
+      console.error(`[WhatsApp] Error en ${clinic?.name || clinicId} (${response.status}):`, JSON.stringify(result));
       return { success: false, error: errorMsg };
     }
 
-    console.log(`[WhatsApp] ✅ Enviado a ${toNumber} vía ${clinic.name}`);
+    console.log(`[WhatsApp] ✅ Enviado a ${toNumber} vía ${clinic?.name || clinicId}`);
     return { success: true };
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : 'Error desconocido';

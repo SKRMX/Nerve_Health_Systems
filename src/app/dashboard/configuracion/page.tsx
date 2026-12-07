@@ -1838,7 +1838,7 @@ export default function ConfiguracionPage() {
                           const conf = getCountryConfig(val);
                           setFormData(prev => ({
                             ...prev,
-                            country_code: val,
+                            country_code: val || "MX",
                             currency: conf.currency
                           }));
                           setHasChanges(true);

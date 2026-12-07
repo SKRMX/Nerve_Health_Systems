@@ -46,6 +46,32 @@ function formatSpanishTime(date: Date): string {
 }
 
 export async function POST(request: Request) {
+  if (process.env.NERVE_BACKEND_MODE === "autonomous") {
+    const { getPool }=await import("@/lib/autonomous/db");
+    const {POST: bookingPOST}=await import("@/app/api/nerve/public/book/route");
+    const body=await request.json();
+    if(typeof body.doctor_id!=="string") {
+      return NextResponse.json({error:"Identificador de médico requerido"},{status:400});
+    }
+    const {rows}=await getPool().query(
+      "SELECT slug FROM public.doctor_profiles WHERE user_id=$1 AND booking_enabled=true",
+      [body.doctor_id],
+    );
+    if(!rows[0]?.slug) return NextResponse.json({error:"Médico no encontrado"},{status:404});
+    const forwarded=new Request(new URL("/api/nerve/public/book",request.url),{
+      method:"POST",headers:request.headers,
+      body:JSON.stringify({...body,slug:rows[0].slug}),
+    });
+    const response=await bookingPOST(forwarded);
+    if(!response.ok)return response;
+    const result=await response.json();
+    return NextResponse.json({success:true,payment_required:false,
+      appointment:{id:result.booking_id,start_time:result.start_time,
+        end_time:result.end_time,appointment_type:result.appointment_type,
+        type:result.appointment_type,teleconsulta_url:result.video_url||null,
+        payment_status:"no_requerido",public_patient_name:body.name},
+      match_status:"new_patient"},{status:201});
+  }
   try {
     const body = await request.json();
     const { doctor_id, start_time, name, phone, email, notes, appointment_type } = body;
@@ -207,7 +233,7 @@ export async function POST(request: Request) {
         
         // Create Checkout Session using destination charges in embedded mode
         const session = await stripe.checkout.sessions.create({
-          ui_mode: 'embedded',
+          ui_mode: 'embedded_page',
           payment_method_types: ['card'],
           line_items: [{
             price_data: {
@@ -319,6 +345,12 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  if(process.env.NERVE_BACKEND_MODE === "autonomous") {
+    // A UUID by itself is NOT proof of booking ownership. Requiring a
+    // separate confirmation token prevents exposing personal data to anyone
+    // who guesses or intercepts an appointment identifier.
+    return NextResponse.json({error:"Usa el enlace seguro de confirmación"},{status:403});
+  }
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

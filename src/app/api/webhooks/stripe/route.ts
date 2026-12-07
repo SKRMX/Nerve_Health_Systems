@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
 
     // --- CASE 1: Checkout Session Completed (Appointments Booking / Clinic Subscription) ---
     if (event.type === "checkout.session.completed") {
-      const session = event.data.object as Stripe.CheckoutSession;
+      const session = event.data.object as Stripe.Checkout.Session;
 
       if (session.payment_status === "paid") {
         console.log(`[Stripe Webhook] Processing successful payment for session: ${session.id} (Mode: ${session.mode})`);

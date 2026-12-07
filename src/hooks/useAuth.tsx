@@ -16,6 +16,8 @@ interface UserProfile {
 }
 
 interface Clinic {
+  country_code?: string | null;
+  currency?: string | null;
   id: string;
   name: string;
   subscription_tier: "solo" | "pro" | "enterprise";

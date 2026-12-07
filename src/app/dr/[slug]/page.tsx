@@ -88,6 +88,11 @@ import { format, parseISO, isSameDay } from "date-fns";
 import { es } from "date-fns/locale";
 
 interface DoctorData {
+  country_code?: string;
+  payment_mode?: 'ninguno' | 'anticipo' | 'completo';
+  stripe_account_id?: string | null;
+  stripe_onboarding_completed?: boolean;
+  anticipo_amount?: number;
   id: string;
   full_name: string;
   specialty: string;

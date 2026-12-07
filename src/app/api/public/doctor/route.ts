@@ -80,6 +80,22 @@ const DEFAULT_SCHEDULE = {
 };
 
 export async function GET(request: Request) {
+  if (process.env.NERVE_BACKEND_MODE === "autonomous") {
+    const {GET: availabilityGET}=await import("@/app/api/nerve/public/availability/route");
+    const {GET: profileGET}=await import("@/app/api/nerve/public/doctors/[slug]/route");
+    const slug=new URL(request.url).searchParams.get("slug")||"";
+    const availabilityResponse=await availabilityGET(request);
+    if(!availabilityResponse.ok) return availabilityResponse;
+    const response=await profileGET(request,{params:Promise.resolve({slug})});
+    if(!response.ok)return response;
+    const availability=await availabilityResponse.json();
+    const profile=(await response.json()).doctor;
+    return NextResponse.json({
+      doctor:{...profile,id:profile.user_id,clinic_id:undefined},
+      duration:availability.duration,
+      availableSlots:availability.availableSlotsByDay,
+    },{headers:{"Cache-Control":"public, max-age=15"}});
+  }
   try {
     const { searchParams } = new URL(request.url);
     const slug = searchParams.get('slug');

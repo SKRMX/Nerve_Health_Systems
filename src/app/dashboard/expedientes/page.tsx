@@ -922,14 +922,10 @@ function ExpedientesContent() {
               </div>
                   <div className="flex items-center gap-2">
                     {activeAppointment?.teleconsulta_url && (activeAppointment?.type?.toLowerCase() === 'teleconsulta' || activeAppointment?.appointment_type === 'teleconsulta') && (
-                      <Button 
-                        asChild
-                        className="bg-sky-600 hover:bg-sky-500 text-white animate-pulse"
-                      >
-                        <a href={activeAppointment.teleconsulta_url} target="_blank" rel="noopener noreferrer">
-                          <Video className="h-4 w-4 mr-2" /> Iniciar Videollamada
-                        </a>
-                      </Button>
+                      <a href={activeAppointment.teleconsulta_url} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center rounded-lg bg-sky-600 hover:bg-sky-500 text-white animate-pulse px-4 py-2">
+                        <Video className="h-4 w-4 mr-2" /> Iniciar Videollamada
+                      </a>
                     )}
                     <Button 
                       variant="outline"
