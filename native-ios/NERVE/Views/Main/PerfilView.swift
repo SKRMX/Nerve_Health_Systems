@@ -1,6 +1,7 @@
 import SwiftUI
 import StoreKit
 import PhotosUI
+import PDFKit
 
 // MARK: - Reusable UI Helper Components
 struct SettingsTile: View {
@@ -776,30 +777,133 @@ struct PrescriptionTemplateSheet: View {
 }
 
 // MARK: - 6. Vista Previa de Receta
+// The preview uses the exact same PDF renderer as the prescription workflow.
+// Unlike the old text mock-up, this displays a real, zoomable PDF document.
+private struct NerveLivePDFPreview: UIViewRepresentable {
+    let data: Data
+
+    func makeUIView(context: Context) -> PDFView {
+        let view = PDFView()
+        view.autoScales = true
+        view.displayMode = .singlePageContinuous
+        view.displayDirection = .vertical
+        view.backgroundColor = UIColor.systemGray6
+        view.usePageViewController(false)
+        view.document = PDFDocument(data: data)
+        return view
+    }
+
+    func updateUIView(_ view: PDFView, context: Context) {
+        if view.document?.dataRepresentation() != data {
+            view.document = PDFDocument(data: data)
+        }
+    }
+}
+
 struct PrescriptionPreviewSheet: View {
-    @EnvironmentObject var authVM: AuthViewModel
-    @Environment(\.dismiss) var dismiss
+    @EnvironmentObject private var authVM: AuthViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var previewPDF: Data?
+    @State private var renderError: String?
+
+    private let previewPatient = "VISTA PREVIA — SIN VALIDEZ"
 
     var body: some View {
-        SheetContainer(title: "Vista Previa de Receta Médica", dismiss: dismiss) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(authVM.currentDoctor?.clinicName ?? "Clínica Médica")
-                    .font(.headline).foregroundColor(.nervePrimaryTeal)
-                Text("Dr(a). \(authVM.currentDoctor?.fullName ?? "Médico")")
-                    .font(.subheadline).bold().foregroundColor(.white)
-                Text("Cédula: \(authVM.currentDoctor?.licenseNumber ?? "12345678")")
-                    .font(.caption).foregroundColor(.nerveTextMuted)
-                Divider().background(Color.nerveBorderSlate)
-                Text("Rx:")
-                    .font(.title3).bold().foregroundColor(.white)
-                Text("1. Paracetamol 500mg - 1 tableta c/8hrs por 5 días")
-                    .font(.subheadline).foregroundColor(.white)
-                Spacer()
-                Text(authVM.currentDoctor?.footerText ?? "Receta Médica Oficial")
-                    .font(.caption).foregroundColor(.nerveTextMuted)
+        SheetContainer(title: "Vista previa de receta", dismiss: dismiss) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Tu receta, tal como se imprime")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                        Text("Documento PDF generado con los datos y la plantilla de tu perfil.")
+                            .font(.caption)
+                            .foregroundStyle(Color.nerveTextMuted)
+                    }
+                    Spacer()
+                    Button {
+                        generatePreview()
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.subheadline.weight(.medium))
+                            .frame(width: 36, height: 36)
+                    }
+                    .accessibilityLabel("Actualizar la vista previa")
+                    .tint(.nervePrimaryTeal)
+                }
+
+                if let data = previewPDF {
+                    NerveLivePDFPreview(data: data)
+                        .frame(height: 535)
+                        .clipShape(RoundedRectangle(cornerRadius: 13))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 13)
+                                .strokeBorder(Color.white.opacity(0.15), lineWidth: 1)
+                        }
+                        .accessibilityLabel("Vista previa del PDF de receta")
+
+                    HStack(spacing: 11) {
+                        Button {
+                            PrescriptionPDFHelper.printPrescription(pdfData: data)
+                        } label: {
+                            Label("Imprimir", systemImage: "printer")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.nervePrimaryTeal)
+
+                        Button {
+                            PrescriptionPDFHelper.sharePrescription(
+                                pdfData: data,
+                                patientName: "Muestra_NERVE_No_Valida"
+                            )
+                        } label: {
+                            Label("Compartir PDF", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.nervePrimaryTeal)
+                    }
+
+                    Text("Este archivo es una muestra visual claramente identificada, no una receta para pacientes. Los documentos clínicos se generan desde el expediente con los datos reales del paciente.")
+                        .font(.caption)
+                        .foregroundStyle(Color.nerveTextMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if let renderError {
+                    Label(renderError, systemImage: "exclamationmark.triangle")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                } else {
+                    ProgressView("Preparando documento…")
+                        .tint(.nervePrimaryTeal)
+                }
+
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Volver a la configuración")
+                        .font(.subheadline)
+                }
+                .tint(.nerveTextMuted)
             }
-            .padding()
-            .liquidGlassCard(cornerRadius: 18)
+        }
+        .onAppear { generatePreview() }
+    }
+
+    private func generatePreview() {
+        let pdf = PrescriptionPDFHelper.generatePrescriptionPDF(
+            doctor: authVM.currentDoctor,
+            patientName: previewPatient,
+            diagnosis: "",
+            medications: [],
+            generalInstructions: "DOCUMENTO DE MUESTRA. NO VALIDO PARA PRESCRIBIR."
+        )
+        if pdf.isEmpty {
+            previewPDF = nil
+            renderError = "No fue posible generar el PDF. Comprueba los datos de tu perfil."
+        } else {
+            previewPDF = pdf
+            renderError = nil
         }
     }
 }
