@@ -40,3 +40,16 @@ Sustituir el panel técnico mínimo por una experiencia real de consultorio sin 
 - Invitación segura de nuevos médicos y recepción.
 - Controles clínicos granulares de acceso por médico/ámbito cuando existan varias cuentas activas.
 - Sincronización verificada y builds nuevos de iOS hacia el entorno de producción.
+
+
+## Verificación posterior al despliegue (2026-12-07)
+
+PUBLICADO: https://app.nervehealthsystems.com/autonomous-dashboard en commit 428d955. El servicio activo de NERVE app es PM2 nerve-autonomous-canary en 127.0.0.1:3005; el servicio anterior nerve-autonomous continúa en 127.0.0.1:3004 como respaldo. Solo el vhost app.nervehealthsystems.com cambió de puerto 3004 a 3005. Su configuración previa se conserva en /root/nerve-backups/app.nervehealthsystems.com.before-clinical-portal.20261207.conf.
+
+Se generó una copia pg_dump -Fc antes de cambiar el tráfico, guardada en /root/nerve-backups/nerve_autonomous_before_web_portal_20261207.dump, modo 0600. Verificación antes/después: 2 pacientes, 2 usuarios, 0 citas y 0 expedientes. No se restauró la BD ni se añadieron registros ficticios. No restaurar este respaldo encima de la BD vigente sin un procedimiento aprobado.
+
+Comprobaciones: Next.js build 0, TypeScript y ESLint OK, 5 pruebas de contrato OK, políticas por plan OK, 13 rutas nuevas con HTTP 200, endpoints clínicos sin sesión con HTTP 401, bloqueos de API heredada con HTTP 404, inicio OAuth Google y Apple con HTTP 200, destino de autorización y callback correctos y cookies Secure/HttpOnly. El sitio principal nervehealthsystems.com mantiene HTTP 200 y TLS correcto. La configuración Nginx pasó nginx -t.
+
+Reversión del frontend (no de la BD): reemplazar exclusivamente el vhost de app con el archivo .conf de backup y ejecutar nginx -t y systemctl reload nginx. El servicio anterior del puerto 3004 permanece activo. No alterar las aplicaciones anteriores de NERVE ni los datos clínicos para revertir la interfaz.
+
+PENDIENTE DE PRUEBA REAL: volver a entrar con Google y Apple y confirmar carga del paciente ya registrado, creación real de citas, historial, recetas, archivos, navegación móvil y permisos de otros roles/planes. Pendientes de integración: pagos de consultas, compras RevenueCat, avisos externos de WhatsApp, teleconsulta y conexión efectiva con la app iOS. No afirmar que esos servicios funcionan porque ya aparezcan en un menú.
