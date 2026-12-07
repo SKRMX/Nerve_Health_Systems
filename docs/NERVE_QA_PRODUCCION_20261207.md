@@ -37,3 +37,13 @@
 - Mantener la operación web en modo controlado mientras se completan bloqueos anteriores.
 - No afirmar que NERVE ya está aprobado para uso clínico masivo ni que las suscripciones están disponibles en tiendas.
 - Para todo despliegue: compilación separada, prueba sanitaria y HTTP sin sesión, copia de la configuración Nginx, cambio reversible de upstream, comprobación pública y verificación de errores.
+
+## Despliegue final de la corrección de seguridad (2026-12-07)
+- Código de aplicación validado: commit `6f3ae76`, Next.js 16.5.1 y `proxy.ts`. Rama `feature/self-hosted-backend`.
+- Build de producción correcto en `/var/www/nerve-autonomous-secure`; `npm audit --omit=dev --audit-level=moderate` reportó **0 vulnerabilidades**.
+- Servicio PM2 `nerve-autonomous-secure`, loopback `127.0.0.1:3008`, online. Nginx `app.nervehealthsystems.com` cambia de `3007` a `3008`; servicio anterior `nerve-autonomous-clinic10` sigue operativo para reversión. Backup del vhost: `/root/nerve-backups/app.nervehealthsystems.com.before-secure-20261207.conf`.
+- 17 verificaciones públicas read-only aprobadas (páginas 200, APIs privadas 401, checkout heredado 404), OAuth capabilities Google y Apple ambos `true`, sin confirmar retorno OAuth real.
+- Se ejecutaron 30 solicitudes breves a la API de salud con 5 trabajadores: **30/30 HTTP 200 + status ok**, p95 observado 443 ms, sin errores. Es un smoke ligero, **no una prueba de carga sostenida ni ensayo de cientos de médicos**.
+- PM2 del nuevo servicio en línea sin reinicios; archivo de errores de servicio vacío en revisión posterior. Servicio de respaldos diarios activo.
+- Se creó vigilancia horaria del portal mediante una tarea de ChatGPT para avisos por indisponibilidad. No sustituye telemetría completa, monitoreo de bases de datos ni alertas de infraestructura.
+- **Estado para lanzamiento:** funciona la versión web comprobada y la seguridad de dependencias mejoró, pero los bloqueos de OAuth real, App Store/RevenueCat comercial, invitaciones de equipo, validación móvil, recuperación efectiva y copia externa continúan abiertos. No declarar aprobado el tratamiento de datos clínicos reales a escala hasta cerrar esas verificaciones.
