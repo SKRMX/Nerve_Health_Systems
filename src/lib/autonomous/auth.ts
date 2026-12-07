@@ -1,5 +1,6 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { bearer } from "better-auth/plugins";
 import { importPKCS8, SignJWT } from "jose";
 import { getPool } from "./db";
 
@@ -8,6 +9,7 @@ const baseURL = process.env.BETTER_AUTH_URL || "http://localhost:3001";
 const googleClientId = process.env.NERVE_GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.NERVE_GOOGLE_CLIENT_SECRET;
 const googleIosClientId = process.env.NERVE_GOOGLE_IOS_CLIENT_ID;
+const googleAndroidClientId = process.env.NERVE_GOOGLE_ANDROID_CLIENT_ID;
 
 const appleClientId = process.env.NERVE_APPLE_CLIENT_ID;
 const appleTeamId = process.env.NERVE_APPLE_TEAM_ID;
@@ -45,11 +47,16 @@ export const auth = betterAuth({
   basePath: "/api/nerve/auth",
   secret: process.env.BETTER_AUTH_SECRET,
   database: getPool(),
-  emailAndPassword: { enabled: false },
+  // Password auth is strictly for local development until email verification is configured.
+  emailAndPassword: {
+    enabled: process.env.NODE_ENV !== "production" && process.env.NERVE_ENABLE_DEV_EMAIL_AUTH === "true",
+    minPasswordLength: 12,
+  },
+  plugins: [bearer()],
   socialProviders: {
     ...(googleClientId && googleClientSecret ? {
       google: {
-        clientId: [googleClientId,googleIosClientId].filter(
+        clientId: [googleClientId,googleIosClientId,googleAndroidClientId].filter(
           (id):id is string => Boolean(id),
         ),
         clientSecret: googleClientSecret,
