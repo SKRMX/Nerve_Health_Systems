@@ -1,18 +1,35 @@
 import SwiftUI
 import AuthenticationServices
+import Combine
 
-// NERVE sign-in: Apple and Google are the only account entry points.
-// This view contains no separate registration, password, or biometric shortcuts.
+// NERVE — elegant, native social sign in. Professional information is
+// completed later in Perfil; no passwords, Face ID shortcut, or separate sign-up.
 struct LoginView: View {
     @EnvironmentObject private var authVM: AuthViewModel
-    @State private var pendingAppleNonce = ""
-    @State private var tipIndex = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let cyan = Color(red: 0.30, green: 0.94, blue: 0.97)
-    private let tips = [
-        "Tu agenda y los expedientes médicos se administran desde un solo lugar.",
-        "Tus pacientes pueden reservar desde tu página pública, sin crear una cuenta.",
-        "Completa la especialidad, cédula y datos de tu consultorio desde Perfil."
+    @State private var pendingAppleNonce = ""
+    @State private var selectedMessage = 0
+
+    private let messageTimer = Timer.publish(every: 5.0, on: .main, in: .common).autoconnect()
+
+    private let messages: [NerveLoginMessage] = [
+        .init(
+            title: "Tu consultorio, en orden.",
+            detail: "Organiza agenda, pacientes y expedientes clínicos desde NERVE."
+        ),
+        .init(
+            title: "Tus pacientes reservan fácilmente.",
+            detail: "Comparte tu página pública y recibe solicitudes sin que tengan que crear una cuenta."
+        ),
+        .init(
+            title: "Más tiempo para tus pacientes.",
+            detail: "Consulta las próximas citas y administra tu día desde el iPhone o la web."
+        ),
+        .init(
+            title: "Comienza con lo esencial.",
+            detail: "Accede con Apple o Google. Completa los datos de tu consultorio después, desde Perfil."
+        )
     ]
 
     var body: some View {
@@ -20,92 +37,106 @@ struct LoginView: View {
             ZStack {
                 LoginNeuralBackground()
 
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 0) {
-                        Color.clear.frame(height: geometry.size.height < 700 ? 26 : 54)
+                VStack(spacing: 0) {
+                    brand
+                        .padding(.top, geometry.size.height < 700 ? 18 : 43)
 
-                        brand
-                            .padding(.bottom, geometry.size.height < 700 ? 20 : 30)
+                    Spacer(minLength: 24)
 
-                        loginCard
-                            .padding(.horizontal, 31)
-                            .frame(maxWidth: 490)
+                    editorialCarousel
+                        .frame(maxWidth: 460)
 
-                        Spacer(minLength: 28)
-
-                        HStack(spacing: 26) {
-                            Link("Privacidad", destination: URL(string: "https://nervehealthsystems.com/legal/privacidad")!)
-                            Link("Términos de uso", destination: URL(string: "https://nervehealthsystems.com/legal/terminos")!)
-                        }
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.52))
-                        .padding(.bottom, 14)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: geometry.size.height)
+                    Spacer(minLength: 40)
                 }
-                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 28)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                accessDock
             }
         }
         .preferredColorScheme(.dark)
+        .onReceive(messageTimer) { _ in
+            guard !authVM.isLoading else { return }
+            if reduceMotion {
+                selectedMessage = (selectedMessage + 1) % messages.count
+            } else {
+                withAnimation(.easeInOut(duration: 0.42)) {
+                    selectedMessage = (selectedMessage + 1) % messages.count
+                }
+            }
+        }
     }
 
     private var brand: some View {
-        VStack(spacing: 9) {
-            ZStack {
-                // The true NERVE mark comes from the SVG inside Logo_Nerve_IOS.icon,
-                // not from the former asset with an opaque white square.
-                Image("NerveLoginMark")
-                    .resizable()
-                    .renderingMode(.template)
-                    .scaledToFit()
-                    .foregroundStyle(Color(red: 0.07, green: 0.35, blue: 0.56))
-                    .frame(width: 154, height: 109)
-                    .offset(x: 3.6, y: 5.5)
-                    .blur(radius: 1.4)
-
-                Image("NerveLoginMark")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 154, height: 109)
-                    .shadow(color: .cyan.opacity(0.55), radius: 13, x: 0, y: 0)
-                    .shadow(color: .blue.opacity(0.45), radius: 17, x: 5, y: 6)
-            }
-            .frame(height: 108)
-            .accessibilityHidden(true)
+        VStack(spacing: 8) {
+            Image("NerveLoginMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 128, height: 104)
+                .shadow(color: .cyan.opacity(0.23), radius: 12)
+                .accessibilityHidden(true)
 
             Text("NERVE")
-                .font(.system(size: 37, weight: .bold, design: .rounded))
-                .tracking(4.2)
+                .font(.system(size: 35, weight: .semibold, design: .rounded))
+                .tracking(5)
                 .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.25), radius: 7, y: 3)
 
             Text("SISTEMA CLÍNICO NATIVO")
-                .font(.system(size: 11, weight: .bold, design: .rounded))
-                .tracking(3.1)
-                .foregroundStyle(Color(red: 0.50, green: 0.84, blue: 0.76))
-                .padding(.top, 1)
+                .font(.system(size: 10, weight: .semibold))
+                .tracking(2.9)
+                .foregroundStyle(Color(red: 0.52, green: 0.80, blue: 0.78))
+                .padding(.top, 2)
         }
         .accessibilityElement(children: .combine)
     }
 
-    private var loginCard: some View {
-        VStack(spacing: 0) {
-            Text("Iniciar Sesión")
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
+    private var editorialCarousel: some View {
+        VStack(spacing: 22) {
+            TabView(selection: $selectedMessage) {
+                ForEach(messages.indices, id: \.self) { index in
+                    VStack(spacing: 12) {
+                        Text(messages[index].title)
+                            .font(.system(size: 26, weight: .semibold, design: .rounded))
+                            .tracking(-0.5)
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
 
-            Text("Accede a tu consultorio médico")
-                .font(.system(size: 14))
-                .foregroundStyle(.white.opacity(0.74))
-                .padding(.top, 12)
-                .padding(.bottom, 22)
+                        Text(messages[index].detail)
+                            .font(.system(size: 15))
+                            .foregroundStyle(.white.opacity(0.70))
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 4)
+                    .tag(index)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(height: 158)
+            .accessibilityLabel("Funciones de NERVE")
 
-            googleButton
-                .padding(.bottom, 13)
+            HStack(spacing: 8) {
+                ForEach(messages.indices, id: \.self) { index in
+                    Capsule(style: .continuous)
+                        .fill(index == selectedMessage
+                              ? Color(red: 0.51, green: 0.84, blue: 0.85)
+                              : Color.white.opacity(0.26))
+                        .frame(width: index == selectedMessage ? 21 : 6, height: 4)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .padding(.bottom, 6)
+    }
 
+    private var accessDock: some View {
+        VStack(spacing: 11) {
             SignInWithAppleButton(
-                .signIn,
+                .continue,
                 onRequest: { request in
                     pendingAppleNonce = NerveNonce.create()
                     request.nonce = NerveNonce.hash(pendingAppleNonce)
@@ -118,175 +149,97 @@ struct LoginView: View {
                 }
             )
             .signInWithAppleButtonStyle(.white)
-            .frame(height: 59)
-            .clipShape(Capsule())
+            .frame(height: 54)
+            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
             .disabled(authVM.isLoading)
-            .accessibilityLabel("Iniciar con Apple")
+            .accessibilityLabel("Continuar con Apple")
+
+            googleButton
 
             if authVM.isLoading {
                 ProgressView("Verificando tu cuenta…")
-                    .tint(cyan)
-                    .foregroundStyle(.white.opacity(0.8))
                     .font(.footnote)
-                    .padding(.top, 16)
+                    .tint(Color(red: 0.52, green: 0.86, blue: 0.86))
+                    .foregroundStyle(.white.opacity(0.78))
+                    .padding(.top, 4)
             }
 
-            if let message = authVM.errorMessage {
-                Text(message)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color(red: 1.0, green: 0.77, blue: 0.76))
+            if let error = authVM.errorMessage {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(Color(red: 1, green: 0.75, blue: 0.75))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(12)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.red.opacity(0.13), in: RoundedRectangle(cornerRadius: 12))
-                    .padding(.top, 14)
+                    .padding(.vertical, 3)
                     .accessibilityAddTraits(.updatesFrequently)
             }
 
-            factSection
-                .padding(.top, 27)
+            HStack(spacing: 30) {
+                Link("Privacidad", destination: URL(string: "https://nervehealthsystems.com/legal/privacidad")!)
+                Link("Términos de uso", destination: URL(string: "https://nervehealthsystems.com/legal/terminos")!)
+            }
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(.white.opacity(0.58))
+            .padding(.top, 11)
+            .padding(.bottom, 4)
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 26)
-        .padding(.bottom, 25)
-        .background(glassSurface)
-        .shadow(color: .cyan.opacity(0.14), radius: 28, x: -8, y: -3)
-        .shadow(color: .black.opacity(0.29), radius: 25, x: 0, y: 12)
+        .frame(maxWidth: 450)
+        .padding(.horizontal, 26)
+        .padding(.top, 22)
+        .padding(.bottom, 11)
+        .frame(maxWidth: .infinity)
+        .background {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.065, green: 0.085, blue: 0.14).opacity(0.98),
+                    Color(red: 0.028, green: 0.039, blue: 0.072).opacity(0.99)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(Color.white.opacity(0.14))
+                    .frame(height: 0.5)
+            }
+            .ignoresSafeArea(edges: .bottom)
+        }
     }
 
     private var googleButton: some View {
         Button {
             Task { await authVM.signInWithGoogle() }
         } label: {
-            HStack(spacing: 17) {
-                Circle()
-                    .fill(.white)
-                    .frame(width: 49, height: 49)
-                    .overlay {
-                        Image("GoogleG")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 30, height: 30)
-                    }
-                    .padding(.leading, 6)
+            HStack(spacing: 12) {
+                Image("GoogleG")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 21, height: 21)
 
-                Text("Iniciar con Google")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Color(red: 0.06, green: 0.09, blue: 0.17))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text("Continuar con Google")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.94))
             }
-            .frame(height: 60)
             .frame(maxWidth: .infinity)
+            .frame(height: 54)
             .background(
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.47, green: 0.73, blue: 1.0),
-                        Color(red: 0.26, green: 0.50, blue: 0.97)
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                ),
-                in: Capsule()
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(Color(red: 0.17, green: 0.19, blue: 0.25))
             )
-            .overlay(Capsule().strokeBorder(.white.opacity(0.23), lineWidth: 1))
-            .shadow(color: Color.blue.opacity(0.23), radius: 13, y: 3)
+            .overlay {
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.13), lineWidth: 0.8)
+            }
         }
         .buttonStyle(.plain)
         .disabled(authVM.isLoading)
-        .accessibilityLabel("Iniciar con Google")
+        .accessibilityLabel("Continuar con Google")
     }
+}
 
-    private var factSection: some View {
-        VStack(spacing: 15) {
-            HStack(spacing: 12) {
-                Rectangle()
-                    .fill(.white.opacity(0.23))
-                    .frame(height: 1)
-                Text("¿Sabías que?")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.66))
-                    .fixedSize(horizontal: true, vertical: false)
-                Rectangle()
-                    .fill(.white.opacity(0.23))
-                    .frame(height: 1)
-            }
-
-            Button {
-                withAnimation(.easeInOut(duration: 0.25)) {
-                    tipIndex = (tipIndex + 1) % tips.count
-                }
-            } label: {
-                HStack(alignment: .center, spacing: 12) {
-                    Image(systemName: "lightbulb.fill")
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(Color.yellow, Color.orange)
-                        .font(.system(size: 29, weight: .medium))
-                        .shadow(color: Color.yellow.opacity(0.55), radius: 10)
-                        .frame(width: 34)
-
-                    Text(tips[tipIndex])
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .id(tipIndex)
-                        .transition(.opacity)
-
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(cyan.opacity(0.85))
-                }
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Dato sobre NERVE. Toca para ver otro.")
-        }
-    }
-
-    private var glassSurface: some View {
-        RoundedRectangle(cornerRadius: 30, style: .continuous)
-            .fill(.ultraThinMaterial)
-            .overlay {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .fill(Color(red: 0.10, green: 0.13, blue: 0.22).opacity(0.48))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                Color(red: 0.27, green: 0.90, blue: 0.99).opacity(0.36),
-                                Color(red: 0.25, green: 0.64, blue: 0.81).opacity(0.10),
-                                .clear
-                            ],
-                            center: .topLeading,
-                            startRadius: 0,
-                            endRadius: 260
-                        )
-                    )
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                cyan.opacity(0.78),
-                                Color.white.opacity(0.22),
-                                Color.white.opacity(0.10),
-                                cyan.opacity(0.11)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.1
-                    )
-            }
-    }
+private struct NerveLoginMessage {
+    let title: String
+    let detail: String
 }
 
 // Deliberately static, lightweight curved neurites: no location, animation,
