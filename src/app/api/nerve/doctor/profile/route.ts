@@ -19,7 +19,15 @@ const profileColumns = [
   "booking_enabled","whatsapp_reminders_enabled",
 ];
 
-const selected = profileColumns.map(column => "p." + column).join(",") + ",c.name AS clinic_name";
+// PostgreSQL numeric(12,2) is serialized by node-postgres as a string.
+// The native SwiftUI DoctorProfileModel expects JSON numbers for display.
+// Convert read-only amounts to numbers; write paths still retain numeric precision.
+const nativeNumericFields = new Set(["teleconsulta_price", "anticipo_amount"]);
+const selected = profileColumns.map(column =>
+  nativeNumericFields.has(column)
+    ? "p." + column + "::double precision AS " + column
+    : "p." + column
+).join(",") + ",c.name AS clinic_name";
 const queryProfile =
   "SELECT " + selected + " FROM public.doctor_profiles p " +
   "JOIN public.clinics c ON c.id=p.clinic_id " +

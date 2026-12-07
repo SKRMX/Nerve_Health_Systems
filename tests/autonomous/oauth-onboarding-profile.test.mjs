@@ -59,6 +59,15 @@ try {
   assert.equal(initial.data.data.booking_enabled, false);
   assert.equal(initial.data.data.license_number, "");
   assert.equal(initial.data.data.slug, null);
+  // Native SwiftUI Decodable expects Number for Double?, not pg numeric strings.
+  assert.equal(typeof initial.data.data.teleconsulta_price, "number");
+  assert.equal(typeof initial.data.data.anticipo_amount, "number");
+  assert.equal(initial.data.data.teleconsulta_price, 0);
+  assert.equal(initial.data.data.anticipo_amount, 0);
+  const established = await request("/api/nerve/me", "GET", undefined, cookie);
+  assert.equal(established.status, 200);
+  assert.equal(established.data.onboarding_required, false);
+  console.log("PASS: numeric profile types match SwiftUI and server detects existing clinic");
   const state = await client.query("SELECT subscription_status FROM public.clinics WHERE id=$1", [clinicId]);
   assert.equal(state.rows[0].subscription_status, "inactive");
   console.log("PASS: OAuth-style quick onboarding is private, unpublished, unpaid");

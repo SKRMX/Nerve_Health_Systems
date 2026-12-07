@@ -172,6 +172,17 @@ final class SupabaseManager {
         clearSession()
     }
 
+    // Ask the server whether the authenticated user needs a private clinic.
+    // Do NOT infer this from a failed profile GET or JSON decoding error.
+    func needsClinicOnboarding() async throws -> Bool {
+        let (data, _) = try await execute(path: "/api/nerve/me")
+        guard let payload = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let required = payload["onboarding_required"] as? Bool else {
+            throw NerveAuthError.invalidResponse
+        }
+        return required
+    }
+
     func registerClinic(
         name: String, fullName: String, specialty: String,
         license: String, phone: String

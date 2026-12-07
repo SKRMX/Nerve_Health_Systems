@@ -29,20 +29,19 @@ final class AuthViewModel: ObservableObject {
         }
     }
 
-    private func doctorProfile() async -> DoctorProfileModel? {
-        let records: [DoctorProfileModel]? = try? await SupabaseManager.shared.request(
+    private func doctorProfile() async throws -> DoctorProfileModel {
+        let records: [DoctorProfileModel] = try await SupabaseManager.shared.request(
             endpoint: "doctor_profiles?select=*&limit=1"
         )
-        return records?.first
+        guard let profile = records.first else { throw NerveAuthError.invalidResponse }
+        return profile
     }
 
     private func finishAuthentication(_ user: NerveAuthUser) async throws {
-        var profile = await doctorProfile()
-
-        if profile == nil {
-            // Only Better Auth's verified identity can create an account.
-            // The new consultorio is private and has no public booking link.
-            // All professional and clinical fields are completed later in Perfil.
+        // A profile read failure is never evidence that the user has no clinic.
+        // The server is authoritative about onboarding; this prevents duplicate
+        // clinic attempts when a profile contains an incompatible JSON field.
+        if try await SupabaseManager.shared.needsClinicOnboarding() {
             let providerName = user.name?.trimmingCharacters(in: .whitespacesAndNewlines)
             let displayName = (providerName?.isEmpty == false ? providerName : nil) ?? "Profesional de salud"
             try await SupabaseManager.shared.registerClinic(
@@ -52,13 +51,8 @@ final class AuthViewModel: ObservableObject {
                 license: "",
                 phone: ""
             )
-            profile = await doctorProfile()
         }
-        guard let profile else {
-            throw NSError(domain: "NERVE.Auth", code: 404,
-                          userInfo: [NSLocalizedDescriptionKey:
-                            "Tu cuenta ya está autenticada, pero no se pudo abrir el consultorio. Comprueba la conexión al servidor."])
-        }
+        let profile = try await doctorProfile()
         currentDoctor = profile
         needsProfileSetup = (profile.specialty ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             || (profile.licenseNumber ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
