@@ -1458,14 +1458,14 @@ struct AppleSubscriptionSheet: View {
     @State private var isPurchasing: Bool = false
 
     var body: some View {
-        SheetContainer(title: "Suscripción Profesional NERVE", dismiss: dismiss) {
+        SheetContainer(title: "Planes de NERVE", dismiss: dismiss) {
             VStack(alignment: .leading, spacing: 16) {
                 // Header Banner
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Plan Médico Profesional")
+                        Text("Funciones y suscripciones")
                             .font(.headline).foregroundColor(.white)
-                        Text("Acceso total a agenda, expedientes y recetas")
+                        Text("Las herramientas clínicas esenciales seguirán disponibles sin contratar un plan en esta etapa.")
                             .font(.caption).foregroundColor(.nerveTextMuted)
                     }
                     Spacer()
@@ -1516,9 +1516,14 @@ struct AppleSubscriptionSheet: View {
                     }
                 }
 
-                PlanFeatureRow(title: "Pacientes e Historiales Clínicos", value: "Ilimitados")
-                PlanFeatureRow(title: "Recetas Médicas en PDF", value: "Ilimitadas")
-                PlanFeatureRow(title: "Teleconsultas y Videollamadas", value: "Incluidos")
+                PlanFeatureRow(title: "Agenda y pacientes básicos", value: "Sin pago")
+                PlanFeatureRow(title: "Notas y recetas básicas", value: "Sin pago")
+                PlanFeatureRow(title: "Herramientas avanzadas", value: "En definición")
+
+                Text("Las condiciones definitivas del plan gratuito y de los complementos premium están en revisión. El acceso a la información clínica existente no dependerá de pagar una suscripción.")
+                    .font(.caption)
+                    .foregroundColor(.nerveTextMuted)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 // Botón de Compra con Apple Pay
                 Button(action: {

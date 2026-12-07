@@ -12,7 +12,6 @@ struct DashboardView: View {
     @State private var upcomingAppointments: [AppointmentModel] = []
     @State private var clinicModel: ClinicModel? = nil
     @State private var isLoading: Bool = true
-    @State private var showSubscriptionSheet: Bool = false
     @State private var showNotificationsCenter: Bool = false
 
     @State private var patientsList: [PatientModel] = []
@@ -20,10 +19,6 @@ struct DashboardView: View {
     @State private var showNewAppointmentModal: Bool = false
     @State private var showNewPatientModal: Bool = false
     @State private var showNewRecordModal: Bool = false
-
-    @StateObject private var revenueCat = StoreKitManager.shared
-
-    var isSubscribedActive: Bool { revenueCat.isSubscribed }
 
     var citasHoySubtitle: String {
         if citasHoyCount > citasAyerCount {
@@ -91,54 +86,12 @@ struct DashboardView: View {
                                     Image(systemName: "bell.fill")
                                         .font(.system(size: 16))
                                         .foregroundColor(.white)
-                                    Circle().fill(Color.red).frame(width: 8, height: 8).offset(x: 8, y: -8)
+
                                 }
                             }
                         }
                         .padding(20)
                         .liquidGlassCard(cornerRadius: 24)
-
-                        // TARJETA DE SUSCRIPCIÓN (Solo si está en prueba o requiere renovación)
-                        if !isSubscribedActive {
-                            VStack(alignment: .leading, spacing: 10) {
-                                HStack(spacing: 12) {
-                                    ZStack {
-                                        Circle().fill(Color.nervePrimaryTeal.opacity(0.2))
-                                            .frame(width: 44, height: 44)
-                                        Image(systemName: "gift.fill")
-                                            .font(.title3)
-                                            .foregroundColor(.nervePrimaryTeal)
-                                    }
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("SUSCRIPCIÓN AÚN NO VERIFICADA")
-                                            .font(.caption).bold().foregroundColor(.nervePrimaryTeal)
-                                        Text("Consulta los planes disponibles")
-                                            .font(.subheadline).bold().foregroundColor(.white)
-                                    }
-                                    Spacer()
-                                }
-
-                                Text("Los precios y las condiciones se mostrarán desde RevenueCat. No existe una prueba gratuita activa por defecto.")
-                                    .font(.caption)
-                                    .foregroundColor(.nerveTextMuted)
-
-                                Button(action: { showSubscriptionSheet = true }) {
-                                    HStack {
-                                        Image(systemName: "apple.logo")
-                                        Text("Ver Plan de Suscripción ($149 MXN/mes)").bold()
-                                    }
-                                    .font(.caption)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 8)
-                                    .background(Color.white)
-                                    .foregroundColor(.black)
-                                    .cornerRadius(10)
-                                }
-                                .padding(.top, 2)
-                            }
-                            .padding(16)
-                            .liquidGlassCard(cornerRadius: 20)
-                        }
 
                         // Resumen de hoy Section Header
                         Text("Resumen de hoy")
@@ -153,7 +106,7 @@ struct DashboardView: View {
                             MetricCard(title: "En espera", value: "\(enEsperaCount)", subtitle: "En sala", icon: "clock.fill", color: .nerveMetricOrange)
                             MetricCard(title: "Completadas", value: "\(completadasCount)", subtitle: "Citas atendidas", icon: "checkmark.circle.fill", color: .nerveMetricGreen)
                             MetricCard(title: "Pacientes", value: "\(totalPatients)", subtitle: "Registrados", icon: "person.2.fill", color: .nerveMetricBlue)
-                            MetricCard(title: "Ingresos hoy", value: ingresosHoy, subtitle: "Consultas", icon: "dollarsign.circle.fill", color: .nerveMetricPurple)
+                            MetricCard(title: "Pagos registrados", value: ingresosHoy, subtitle: "Sin conciliación bancaria", icon: "dollarsign.circle.fill", color: .nerveMetricPurple)
                             MetricCard(title: "Pendientes", value: "\(pendientesCount)", subtitle: "Seguimientos", icon: "square.and.pencil", color: .nerveMetricAmber)
                         }
 
@@ -234,10 +187,6 @@ struct DashboardView: View {
             .navigationTitle("Práctica Clínica")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
-            .sheet(isPresented: $showSubscriptionSheet) {
-                AppleSubscriptionSheet()
-                    .environmentObject(StoreKitManager.shared)
-            }
             .sheet(isPresented: $showNewAppointmentModal) {
                 CrearCitaSheet(selectedDate: Date(), patients: patientsList) {
                     Task { await loadDashboardData() }
@@ -307,22 +256,14 @@ struct DashboardView: View {
         self.completadasCount = todayApps.filter { $0.status == "Completado" || $0.status == "completed" }.count
         self.pendientesCount = todayApps.filter { $0.status == "Pendiente" || $0.status == "En espera" }.count
 
-        // Calculate REAL income for today:
-        // Sum paymentAmount if present or calculate standard consultation fee for today's non-cancelled appointments
-        var totalIncomeToday: Double = 0.0
-        let defaultFee: Double = 600.0
-
-        for app in todayApps {
-            let st = (app.status ?? "").lowercased()
-            if st != "cancelado" && st != "cancelled" {
-                if let pAmt = app.paymentAmount, pAmt > 0 {
-                    totalIncomeToday += pAmt
-                } else {
-                    totalIncomeToday += defaultFee
-                }
-            }
+        // Do not invent earnings from bookings or a default consultation fee.
+        // These are payments explicitly marked as paid in NERVE, not
+        // bank-settled or independently confirmed payouts.
+        let totalIncomeToday = todayApps.reduce(0.0) { total, appointment in
+            let isPaid = appointment.paymentStatus?.lowercased() == "pagado"
+            let amount = appointment.paymentAmount ?? 0
+            return total + (isPaid && amount.isFinite && amount > 0 ? amount : 0)
         }
-
 
         let numberFormatter = NumberFormatter()
         numberFormatter.numberStyle = .currency
@@ -433,87 +374,29 @@ struct UpcomingAppointmentRow: View {
 }
 
 // MARK: - Centro de Notificaciones
+// No unsupported WhatsApp, billing or subscription events should be shown
+// as actual notifications before a verified server-side event feed exists.
 struct NotificationsCenterSheet: View {
     @Environment(\.dismiss) var dismiss
 
     var body: some View {
-        SheetContainer(title: "Centro de Notificaciones", dismiss: dismiss) {
-            VStack(alignment: .leading, spacing: 16) {
-                // Header Banner
-                HStack {
-                    Image(systemName: "bell.badge.fill")
-                        .font(.title2)
-                        .foregroundColor(.nervePrimaryTeal)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Avisos y Alertas Médicas")
-                            .font(.headline).bold().foregroundColor(.white)
-                        Text("Cancelaciones, pagos y recordatorios")
-                            .font(.caption).foregroundColor(.nerveTextMuted)
-                    }
-                    Spacer()
-                }
-
-                Divider().background(Color.nerveBorderSlate)
-
-                // Notificación 1: Cancelaciones / Cambios de Cita
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.red)
-                        Text("CANCELACIONES Y REAGENDAMIENTO")
-                            .font(.caption2).bold().foregroundColor(.red)
-                        Spacer()
-                        Text("Hoy")
-                            .font(.caption2).foregroundColor(.nerveTextMuted)
-                    }
-                    Text("Las cancelaciones o reagendamientos de pacientes en la agenda online te notificarán por WhatsApp al instante.")
-                        .font(.caption)
-                        .foregroundColor(.nerveTextMuted)
-                }
-                .padding(14)
-                .background(Color.red.opacity(0.12))
-                .cornerRadius(16)
-
-                // Notificación 2: Pagos y Depósitos Directos
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Image(systemName: "creditcard.circle.fill")
-                            .foregroundColor(.green)
-                        Text("PAGOS Y DEPÓSITOS RECIBIDOS")
-                            .font(.caption2).bold().foregroundColor(.green)
-                        Spacer()
-                        Text("Reciente")
-                            .font(.caption2).foregroundColor(.nerveTextMuted)
-                    }
-                    Text("Los anticipos de teleconsulta y reservas se depositan automáticamente en tu cuenta CLABE registrada.")
-                        .font(.caption)
-                        .foregroundColor(.nerveTextMuted)
-                }
-                .padding(14)
-                .background(Color.green.opacity(0.12))
-                .cornerRadius(16)
-
-                // Notificación 3: Estado de Suscripción PRO
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Image(systemName: "apple.logo")
-                            .foregroundColor(.nervePrimaryTeal)
-                        Text("SUSCRIPCIÓN MÉDICA NERVE PRO")
-                            .font(.caption2).bold().foregroundColor(.nervePrimaryTeal)
-                        Spacer()
-                        Text("Activo")
-                            .font(.caption2).foregroundColor(.nervePrimaryTeal)
-                    }
-                    Text("Tu suscripción está verificada en RevenueCat. Consulta los beneficios incluidos en tu plan.")
-                        .font(.caption)
-                        .foregroundColor(.nerveTextMuted)
-                }
-                .padding(14)
-                .background(Color.nervePrimaryTeal.opacity(0.12))
-                .cornerRadius(16)
+        SheetContainer(title: "Centro de notificaciones", dismiss: dismiss) {
+            VStack(alignment: .center, spacing: 15) {
+                Image(systemName: "bell.slash")
+                    .font(.system(size: 34, weight: .light))
+                    .foregroundStyle(Color.nervePrimaryTeal)
+                    .padding(.top, 20)
+                Text("Sin avisos nuevos")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                Text("Los avisos de citas y del consultorio aparecerán aquí cuando estén disponibles y verificados. Todavía no hay una conexión de WhatsApp o de cobros automáticos habilitada.")
+                    .font(.subheadline)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color.nerveTextMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 20)
             }
+            .frame(maxWidth: .infinity)
         }
     }
 }
-
-

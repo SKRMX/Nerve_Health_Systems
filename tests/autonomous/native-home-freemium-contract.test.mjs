@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const file = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+
+test("Dashboard focuses on clinical operations, not subscription upsells", () => {
+  const dashboard = file("native-ios/NERVE/Views/Main/DashboardView.swift");
+  assert.doesNotMatch(dashboard, /SUSCRIPCIÓN AÚN NO VERIFICADA/);
+  assert.doesNotMatch(dashboard, /Ver Plan de Suscripción/);
+  assert.doesNotMatch(dashboard, /showSubscriptionSheet/);
+  assert.doesNotMatch(dashboard, /defaultFee|600\.0/);
+  assert.doesNotMatch(dashboard, /notificarán por WhatsApp al instante/);
+  assert.doesNotMatch(dashboard, /suscripción está verificada en RevenueCat/);
+  assert.match(dashboard, /Resumen de hoy/);
+  assert.match(dashboard, /paymentStatus\?\.lowercased\(\) == "pagado"/);
+});
+
+test("Plans stay available from Profile and never claim basic medical data is paywalled", () => {
+  const profile = file("native-ios/NERVE/Views/Main/PerfilView.swift");
+  assert.match(profile, /Plan y suscripción/);
+  assert.match(profile, /Text\("Ver planes"\)/);
+  assert.match(profile, /Agenda y pacientes básicos", value: "Sin pago"/);
+  assert.match(profile, /Notas y recetas básicas", value: "Sin pago"/);
+  assert.match(profile, /Las condiciones definitivas del plan gratuito/);
+});
+
+test("No fake subscription expiration alarms threaten access to medical records", () => {
+  const notifications = file("native-ios/NERVE/Core/NotificationManager.swift");
+  assert.doesNotMatch(notifications, /Suscríbete al Plan Individual/);
+  assert.doesNotMatch(notifications, /para continuar usando tus expedientes y agenda/);
+  assert.match(notifications, /removePendingNotificationRequests/);
+});

@@ -17,31 +17,13 @@ class NotificationManager {
         }
     }
 
-    // MARK: - Programar Notificación Nativa de Vencimiento de Suscripción / Prueba
+    // Subscription plans are not live or gated yet. Never invent an expiry,
+    // price, or lockout of medical records via a local notification.
+    // Keep a safe entry point for older callers until verified billing exists.
     func scheduleSubscriptionExpirationNotification(daysRemaining: Int) {
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: ["sub_expiration_warning"])
-
-        guard daysRemaining <= 3 else { return }
-
-        let content = UNMutableNotificationContent()
-        content.title = "⚠️ Aviso de Suscripción NERVE"
-        if daysRemaining <= 0 {
-            content.body = "Tu periodo de prueba ha finalizado. Suscríbete al Plan Individual ($149 MXN/mes) para continuar usando tus expedientes y agenda."
-        } else {
-            content.body = "Tu periodo de prueba de NERVE vencerá en \(daysRemaining) días. Activa tu plan para evitar interrupciones."
-        }
-        content.sound = .default
-
-        // Disparar a las 9:00 AM del siguiente día
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 10, repeats: false)
-        let request = UNNotificationRequest(identifier: "sub_expiration_warning", content: content, trigger: trigger)
-
-        center.add(request) { error in
-            if let error = error {
-                print("Error programando notificación de suscripción: \(error.localizedDescription)")
-            }
-        }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(
+            withIdentifiers: ["sub_expiration_warning"]
+        )
     }
 
     // MARK: - Programar Recordatorio Nativo de Cita Médica
