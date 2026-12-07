@@ -8,6 +8,7 @@ struct AgendaView: View {
     @State private var isLoading: Bool = true
     @State private var showCreateModal: Bool = false
     @State private var appointmentToDelete: AppointmentModel? = nil
+    @State private var appointmentToEdit: AppointmentModel? = nil
     @State private var showDeleteConfirmation: Bool = false
     @State private var selectedPatientForRecord: PatientModel? = nil
     @State private var showCreateRecordSheet: Bool = false
@@ -129,6 +130,9 @@ struct AgendaView: View {
                                             self.selectedPatientForRecord = patient
                                             self.showCreateRecordSheet = true
                                         },
+                                        onEdit: {
+                                            self.appointmentToEdit = item
+                                        },
                                         onDelete: {
                                             self.appointmentToDelete = item
                                             self.showDeleteConfirmation = true
@@ -189,6 +193,12 @@ struct AgendaView: View {
                     Task { await loadAppointments() }
                 }
                 .environmentObject(authVM)
+            }
+            .sheet(item: $appointmentToEdit) { item in
+                EditAppointmentSheet(appointment: item) { newDate in
+                    selectedDate = newDate
+                    Task { await loadAppointments() }
+                }
             }
             .alert("¿Cancelar cita?", isPresented: $showDeleteConfirmation, presenting: appointmentToDelete) { app in
                 Button("Cancelar cita", role: .destructive) {
@@ -283,6 +293,7 @@ struct AppointmentCardRow: View {
     let patients: [PatientModel]
     let onStatusChange: (String) -> Void
     let onOpenRecord: (PatientModel?) -> Void
+    let onEdit: () -> Void
     let onDelete: () -> Void
 
     @State private var showAtenderMenu: Bool = false
@@ -489,15 +500,25 @@ struct AppointmentCardRow: View {
 
                 Spacer()
 
-                // Botón Eliminar
-                Button(action: onDelete) {
-                    Image(systemName: "trash.fill")
-                        .font(.caption)
-                        .foregroundColor(.red.opacity(0.8))
-                        .padding(8)
-                        .background(Color.red.opacity(0.15))
-                        .cornerRadius(8)
+                Menu {
+                    if appointment.localizedStatus != "Cancelado" &&
+                       appointment.localizedStatus != "Completado" {
+                        Button(action: onEdit) {
+                            Label("Editar fecha y motivo", systemImage: "calendar.badge.clock")
+                        }
+                    }
+                    Button(role: .destructive, action: onDelete) {
+                        Label("Cancelar cita", systemImage: "calendar.badge.minus")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.headline)
+                        .foregroundColor(.nervePrimaryTeal)
+                        .padding(10)
+                        .background(Color.white.opacity(0.07),
+                                    in: RoundedRectangle(cornerRadius: 10))
                 }
+                .accessibilityLabel("Más opciones de la cita")
             }
         }
         .padding(14)
@@ -511,6 +532,126 @@ struct AppointmentCardRow: View {
         let encodedMsg = msg.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
         if let url = URL(string: "https://wa.me/\(formattedPhone)?text=\(encodedMsg)") {
             UIApplication.shared.open(url)
+        }
+    }
+}
+
+// MARK: - Editar y reprogramar cita existente
+struct EditAppointmentSheet: View {
+    let appointment: AppointmentModel
+    let onSave: (Date) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var newStart = Date()
+    @State private var reason = ""
+    @State private var notes = ""
+    @State private var isSaving = false
+    @State private var saveError: String?
+
+    private func parseISO(_ text: String?) -> Date? {
+        guard let text else { return nil }
+        let withFractions = ISO8601DateFormatter()
+        withFractions.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return withFractions.date(from: text) ?? ISO8601DateFormatter().date(from: text)
+    }
+
+    private var durationSeconds: TimeInterval {
+        guard let start = parseISO(appointment.startTime),
+              let end = parseISO(appointment.endTime), end > start else { return 1800 }
+        return min(max(end.timeIntervalSince(start), 300), 8 * 3600)
+    }
+
+    var body: some View {
+        SheetContainer(title: "Reprogramar cita", dismiss: dismiss) {
+            VStack(alignment: .leading, spacing: 17) {
+                Text("Paciente: " + (appointment.publicPatientName ??
+                       appointment.title ?? "Paciente registrado"))
+                    .font(.subheadline)
+                    .foregroundStyle(.white)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Nueva fecha y hora")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Color.nerveTextMuted)
+                    DatePicker(
+                        "Nueva fecha y hora", selection: $newStart,
+                        in: Date()..., displayedComponents: [.date, .hourAndMinute]
+                    )
+                    .labelsHidden()
+                    .datePickerStyle(.graphical)
+                    .tint(.nervePrimaryTeal)
+                    .colorScheme(.dark)
+                }
+                .padding(12)
+                .background(Color.white.opacity(0.055),
+                            in: RoundedRectangle(cornerRadius: 15))
+
+                CustomEditField(label: "Motivo o título de la cita", text: $reason)
+
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("Notas internas")
+                        .font(.caption)
+                        .foregroundStyle(Color.nerveTextMuted)
+                    TextEditor(text: $notes)
+                        .frame(minHeight: 80)
+                        .scrollContentBackground(.hidden)
+                        .padding(9)
+                        .background(Color.white.opacity(0.055),
+                                    in: RoundedRectangle(cornerRadius: 12))
+                        .foregroundStyle(.white)
+                }
+
+                Text("Se conserva la duración original de la cita. La reprogramación no enviará un WhatsApp automático hasta configurar Evolution API.")
+                    .font(.caption)
+                    .foregroundStyle(Color.nerveTextMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let saveError {
+                    Label(saveError, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                }
+
+                SaveButton(isSaving: isSaving) {
+                    await update()
+                }
+                .disabled(isSaving)
+            }
+        }
+        .onAppear {
+            newStart = max(parseISO(appointment.startTime) ?? Date(), Date())
+            reason = appointment.title ?? ""
+            notes = appointment.notes ?? ""
+        }
+    }
+
+    @MainActor
+    private func update() async {
+        guard !isSaving else { return }
+        let cleanReason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanReason.isEmpty else {
+            saveError = "Escribe un motivo para la cita."
+            return
+        }
+        isSaving = true
+        saveError = nil
+        defer { isSaving = false }
+
+        do {
+            let formatter = ISO8601DateFormatter()
+            let body = try JSONSerialization.data(withJSONObject: [
+                "start_time": formatter.string(from: newStart),
+                "end_time": formatter.string(from: newStart.addingTimeInterval(durationSeconds)),
+                "title": cleanReason,
+                "notes": notes
+            ])
+            let _: [AppointmentModel] = try await SupabaseManager.shared.request(
+                endpoint: "appointments?id=eq.\(appointment.id)", method: "PATCH", body: body
+            )
+            onSave(newStart)
+            dismiss()
+        } catch {
+            saveError = error.localizedDescription
         }
     }
 }

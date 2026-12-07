@@ -213,6 +213,22 @@ try {
   assert.equal(list.status, 200, JSON.stringify(list.data));
   assert.ok(list.data.data.some(item => item.id === appointmentId));
 
+  const badDate = await request("/api/nerve/appointments/" + appointmentId, "PATCH", {
+    start_time: end.toISOString(), end_time: start.toISOString()
+  }, cookie);
+  assert.equal(badDate.status, 400, JSON.stringify(badDate.data));
+
+  const updatedStart = new Date(start.getTime() + 30 * 60000);
+  const updatedEnd = new Date(end.getTime() + 30 * 60000);
+  const rescheduled = await request("/api/nerve/appointments/" + appointmentId, "PATCH", {
+    start_time: updatedStart.toISOString(), end_time: updatedEnd.toISOString(),
+    title: "Motivo de cita reprogramada", notes: "Fecha verificada"
+  }, cookie);
+  assert.equal(rescheduled.status, 200, JSON.stringify(rescheduled.data));
+  assert.equal(new Date(rescheduled.data.data.start_time).getTime(), updatedStart.getTime());
+  assert.equal(rescheduled.data.data.title, "Motivo de cita reprogramada");
+  console.log("PASS: rescheduling edits actual appointment and rejects reversed dates");
+
   const status = await request("/api/nerve/appointments/" + appointmentId, "PATCH", {
     status: "Completado"
   }, cookie);

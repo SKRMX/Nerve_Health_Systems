@@ -120,3 +120,16 @@ Se probaron de extremo a extremo con la API local sobre la misma DB de staging:
 4. Instalar **sobre** \`com.nervehealth.app\`, sin borrar la sesión, y recorrer físicamente todas las opciones, con captura de PDF y de cambios persistidos.
 5. Para verdadera paridad comercial, migrar los flujos web legacy de Supabase a la API PostgreSQL y resolver OAuth Google, WhatsApp Evolution, galería de archivos públicos, roles/invitaciones y cobros reales. Hasta entonces no anunciar 100% de equivalencia ni producción clínica.
 
+
+
+## 9. Reprogramación de agenda móvil — 7 de diciembre de 2026
+
+Se añadió edición de citas existentes desde el menú de tres puntos en la agenda nativa:
+- Elegir día y hora; conservar duración de la cita; editar motivo y notas internas.
+- `PATCH /api/nerve/appointments/[id]` autentica rol, clínica y médico, valida fecha futura, duración entre 5 minutos y 8 horas; no modifica pagos ni pacientes; registra la reprogramación en `nerve.audit_log`.
+- El índice de exclusión `nerve_appointments_no_overlap` de PostgreSQL rechaza colisiones por médico; se verifica el rechazo de intervalos invertidos.
+- No se simula el envío de WhatsApp ni la confirmación por Evolution; se informa expresamente que las notificaciones automáticas siguen pendientes.
+- `oauth-onboarding-profile.test.mjs` superó la prueba de creación, lectura, reprogramación, completado, cancelación y limpieza con datos ficticios.
+- El código SwiftUI compiló con Xcode 27.2, destino iPhone 16 Pro Max. La instalación final y publicación del endpoint se documentan por separado.
+
+La paridad general todavía no es 100%: permanecen pendientes las integraciones y los módulos enumerados en las secciones anteriores.
