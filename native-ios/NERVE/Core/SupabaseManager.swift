@@ -272,7 +272,13 @@ final class SupabaseManager {
                 target += "?patient_id=\(pid)"
             }
         case "inventory_items":
-            target = "/api/nerve/inventory"
+            if method == "PATCH" || method == "DELETE" {
+                guard let id = queryValue(pairs, key: "id", prefix: "eq."),
+                      UUID(uuidString: id) != nil else { throw NerveAuthError.invalidResponse }
+                target = "/api/nerve/inventory/\(id)"
+            } else {
+                target = "/api/nerve/inventory"
+            }
         case "clinic_expenses":
             target = "/api/nerve/expenses"
         default:
@@ -295,6 +301,13 @@ final class SupabaseManager {
         if !(value is [Any]) { value = [value] }
         let list = try JSONSerialization.data(withJSONObject: value)
         return try JSONDecoder().decode(T.self, from: list)
+    }
+
+    // Deletes only an inventory item of the active clinic, after explicit
+    // user confirmation. The server checks role/tenant and writes an audit log.
+    func removeInventoryItem(id: String) async throws {
+        guard UUID(uuidString: id) != nil else { throw NerveAuthError.invalidResponse }
+        _ = try await execute(path: "/api/nerve/inventory/\(id)", method: "DELETE")
     }
 
     func reportSummary(from: Date, to: Date) async throws -> NerveReportSummary {
@@ -675,6 +688,7 @@ struct InventoryItemModel: Codable, Identifiable {
     let category: String?
     let quantity: Int?
     let price: Double?
+    let purchasePrice: Double?
     let minStock: Int?
 
     enum CodingKeys: String, CodingKey {
@@ -684,6 +698,7 @@ struct InventoryItemModel: Codable, Identifiable {
         case category = "sku"
         case quantity = "stock"
         case price = "sale_price"
+        case purchasePrice = "purchase_price"
         case minStock = "min_stock_alert"
     }
 }
