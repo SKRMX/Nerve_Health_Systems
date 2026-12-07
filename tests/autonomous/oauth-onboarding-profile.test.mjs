@@ -200,6 +200,19 @@ try {
   assert.equal(canceled.status, 200, JSON.stringify(canceled.data));
   assert.equal(canceled.data.data.status, "cancelled");
   console.log("PASS: agenda creates, lists, completes and cancels appointments");
+
+  const reports = await request(
+    "/api/nerve/reports/summary?from=" +
+      encodeURIComponent(new Date(start.getTime() - 86400000).toISOString()) +
+      "&to=" + encodeURIComponent(new Date(end.getTime() + 86400000).toISOString()),
+    "GET", undefined, cookie
+  );
+  assert.equal(reports.status, 200, JSON.stringify(reports.data));
+  assert.equal(reports.data.data.total_appointments, 1);
+  assert.equal(reports.data.data.cancelled_appointments, 1);
+  assert.equal(reports.data.data.total_patients, 1);
+  assert.ok(reports.data.data.doctors.some(doctor => doctor.id === userId));
+  console.log("PASS: period-filtered report and doctor stats use real DB records");
 } catch (error) {
   console.error("FAIL: " + error.stack);
   process.exitCode = 1;

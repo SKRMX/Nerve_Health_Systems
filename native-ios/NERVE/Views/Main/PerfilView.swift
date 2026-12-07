@@ -2044,45 +2044,170 @@ struct AssistantAIConsultSheet: View {
 struct ReportsConfigSheet: View {
     @EnvironmentObject var authVM: AuthViewModel
     @Environment(\.dismiss) var dismiss
-    @State private var totalPatientsCount: Int = 0
-    @State private var totalAppointmentsCount: Int = 0
-    @State private var completedCount: Int = 0
 
-    var body: some View {
-        SheetContainer(title: "Reportes y Métricas de la Clínica", dismiss: dismiss) {
-            VStack(alignment: .leading, spacing: 16) {
-                WebAdviseCard(message: "Para reportes estadísticos detallados, exportación a Excel y analíticas de la clínica, utiliza la versión web de PC en nervehealthsystems.com")
+    private enum Period: String, CaseIterable, Identifiable {
+        case current = "Este mes"
+        case last = "Mes anterior"
+        case last3 = "Últimos 3"
 
-                Text("Indicadores Clave de Rendimiento (KPIs)").font(.caption).foregroundColor(.nerveTextMuted)
+        var id: String { rawValue }
+    }
 
-                VStack(spacing: 12) {
-                    PlanFeatureRow(title: "Total de Pacientes Registrados", value: "\(totalPatientsCount)")
-                    Divider().background(Color.nerveBorderSlate)
-                    PlanFeatureRow(title: "Citas Agendadas Totales", value: "\(totalAppointmentsCount)")
-                    Divider().background(Color.nerveBorderSlate)
-                    PlanFeatureRow(title: "Citas Atendidas con Éxito", value: "\(completedCount)")
-                    Divider().background(Color.nerveBorderSlate)
-                    PlanFeatureRow(title: "Tasa de Cumplimiento", value: totalAppointmentsCount > 0 ? "\(Int(Double(completedCount)/Double(totalAppointmentsCount)*100))%" : "Sin datos")
-                }
-                .padding(14)
-                .background(Color.black.opacity(0.3))
-                .cornerRadius(14)
-            }
+    @State private var period: Period = .current
+    @State private var summary: NerveReportSummary?
+    @State private var isLoading = false
+    @State private var reportError: String?
+
+    private var timeRange: (Date, Date) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(
+            identifier: authVM.currentDoctor?.timezone ?? "America/Mexico_City"
+        ) ?? .current
+        guard let current = calendar.dateInterval(of: .month, for: Date()) else {
+            return (Date().addingTimeInterval(-30 * 86400), Date())
         }
-        .onAppear {
-            Task { await loadMetrics() }
+        switch period {
+        case .current: return (current.start, current.end)
+        case .last:
+            return (calendar.date(byAdding: .month, value: -1, to: current.start) ?? current.start,
+                    current.start)
+        case .last3:
+            return (calendar.date(byAdding: .month, value: -2, to: current.start) ?? current.start,
+                    current.end)
         }
     }
 
-    func loadMetrics() async {
-        guard let cid = authVM.currentDoctor?.clinicId else { return }
-        let pats: [PatientModel]? = try? await SupabaseManager.shared.request(endpoint: "patients?clinic_id=eq.\(cid)")
-        let apps: [AppointmentModel]? = try? await SupabaseManager.shared.request(endpoint: "appointments?clinic_id=eq.\(cid)")
+    private var reportCSV: String {
+        guard let summary else { return "" }
+        let header = "medico,especialidad,citas,completadas,canceladas,pacientes,tasa_cumplimiento\n"
+        return header + summary.doctors.map { item in
+            let name = item.name.replacingOccurrences(of: "\"", with: "\"\"")
+            let specialty = (item.specialty ?? "").replacingOccurrences(of: "\"", with: "\"\"")
+            return "\"\(name)\",\"\(specialty)\",\(item.total),\(item.completed),\(item.cancelled),\(item.patients),\(item.completionRate.map(String.init) ?? "")"
+        }.joined(separator: "\n")
+    }
 
-        await MainActor.run {
-            totalPatientsCount = pats?.count ?? 0
-            totalAppointmentsCount = apps?.count ?? 0
-            completedCount = apps?.filter { ["completed", "completado"].contains(($0.status ?? "").lowercased()) }.count ?? 0
+    var body: some View {
+        SheetContainer(title: "Reportes e Indicadores", dismiss: dismiss) {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Resultados de tu clínica")
+                    .font(.headline).foregroundColor(.white)
+                Picker("Periodo", selection: $period) {
+                    ForEach(Period.allCases) { option in
+                        Text(option.rawValue).tag(option)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                if isLoading {
+                    ProgressView("Calculando indicadores…").tint(.nervePrimaryTeal)
+                }
+
+                if let reportError {
+                    Label(reportError, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote).foregroundColor(.orange)
+                }
+
+                if let summary {
+                    VStack(spacing: 12) {
+                        PlanFeatureRow(title: "Pacientes registrados", value: "\(summary.totalPatients)")
+                        Divider().background(Color.nerveBorderSlate)
+                        PlanFeatureRow(title: "Médicos activos", value: "\(summary.activeDoctors)")
+                        Divider().background(Color.nerveBorderSlate)
+                        PlanFeatureRow(title: "Citas en el periodo", value: "\(summary.totalAppointments)")
+                        Divider().background(Color.nerveBorderSlate)
+                        PlanFeatureRow(title: "Citas completadas", value: "\(summary.completedAppointments)")
+                        Divider().background(Color.nerveBorderSlate)
+                        PlanFeatureRow(title: "Citas canceladas", value: "\(summary.cancelledAppointments)")
+                        Divider().background(Color.nerveBorderSlate)
+                        PlanFeatureRow(
+                            title: "Tasa de atención",
+                            value: summary.completionRate.map { "\($0)%" } ?? "Sin datos"
+                        )
+                    }
+                    .padding(16)
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 15))
+
+                    Text("Actividad por médico")
+                        .font(.headline).foregroundColor(.white)
+
+                    if summary.doctors.isEmpty {
+                        Text("No hay médicos activos para este periodo.")
+                            .foregroundColor(.nerveTextMuted).font(.footnote)
+                    }
+                    ForEach(summary.doctors) { doctor in
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(doctor.name).font(.subheadline.bold()).foregroundColor(.white)
+                                    Text(doctor.specialty ?? "Profesional médico")
+                                        .font(.caption).foregroundColor(.nerveTextMuted)
+                                }
+                                Spacer()
+                                Text("\(doctor.completed) / \(doctor.total)")
+                                    .font(.subheadline.bold()).foregroundColor(.nervePrimaryTeal)
+                            }
+
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(Color.white.opacity(0.10))
+                                    Capsule()
+                                        .fill(Color.nervePrimaryTeal)
+                                        .frame(width: geo.size.width *
+                                            CGFloat(doctor.total > 0 ?
+                                                Double(doctor.completed) / Double(doctor.total) : 0))
+                                }
+                            }
+                            .frame(height: 7)
+
+                            HStack {
+                                Text("Programadas: \(doctor.scheduled)")
+                                Spacer()
+                                Text("Canceladas: \(doctor.cancelled)")
+                            }
+                            .font(.caption2).foregroundColor(.nerveTextMuted)
+                        }
+                        .padding(15)
+                        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
+                    }
+
+                    ShareLink(item: reportCSV) {
+                        Label("Compartir resumen CSV", systemImage: "square.and.arrow.up")
+                            .font(.subheadline.bold())
+                    }
+                    .tint(.nervePrimaryTeal)
+                    .padding(.top, 4)
+                }
+
+                Button {
+                    Task { await loadMetrics() }
+                } label: {
+                    Label("Actualizar indicadores", systemImage: "arrow.clockwise")
+                        .font(.subheadline)
+                }
+                .tint(.nervePrimaryTeal)
+                .disabled(isLoading)
+
+                Text("Calculado con los registros reales de NERVE para el periodo seleccionado. No incluye ingresos bancarios sin conciliar.")
+                    .font(.caption).foregroundColor(.nerveTextMuted)
+            }
+        }
+        .task(id: period) { await loadMetrics() }
+    }
+
+    @MainActor
+    private func loadMetrics() async {
+        isLoading = true
+        reportError = nil
+        defer { isLoading = false }
+        do {
+            let dates = timeRange
+            let updated = try await SupabaseManager.shared.reportSummary(
+                from: dates.0, to: dates.1
+            )
+            if !Task.isCancelled { summary = updated }
+        } catch {
+            if !Task.isCancelled { reportError = error.localizedDescription }
         }
     }
 }

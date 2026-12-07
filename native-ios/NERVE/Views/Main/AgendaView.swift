@@ -244,6 +244,7 @@ struct AgendaView: View {
             self.appointments = filtered
             self.isLoading = false
         } catch {
+            self.agendaErrorMessage = error.localizedDescription
             self.isLoading = false
         }
     }
@@ -309,7 +310,7 @@ struct AppointmentCardRow: View {
     }
 
     var statusColor: Color {
-        switch appointment.status {
+        switch appointment.localizedStatus {
         case "En sala":
             return .orange
         case "Completado":
@@ -379,7 +380,7 @@ struct AppointmentCardRow: View {
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(appointment.status ?? "Programado")
+                        Text(appointment.localizedStatus)
                             .font(.caption).bold()
                         Image(systemName: "chevron.down")
                             .font(.caption2)
@@ -429,7 +430,7 @@ struct AppointmentCardRow: View {
                 }) {
                     HStack(spacing: 5) {
                         Image(systemName: "stethoscope")
-                        Text(appointment.status == "En sala" ? "Atendiendo..." : "Atender Cita")
+                        Text(appointment.localizedStatus == "En sala" ? "Atendiendo..." : "Atender Cita")
                             .font(.caption).fontWeight(.bold)
                     }
                     .padding(.vertical, 7)

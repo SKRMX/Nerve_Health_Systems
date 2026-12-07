@@ -290,13 +290,69 @@ final class SupabaseManager {
         return try JSONDecoder().decode(T.self, from: list)
     }
 
+    func reportSummary(from: Date, to: Date) async throws -> NerveReportSummary {
+        let formatter = ISO8601DateFormatter()
+        var query = URLComponents()
+        query.queryItems = [
+            URLQueryItem(name: "from", value: formatter.string(from: from)),
+            URLQueryItem(name: "to", value: formatter.string(from: to))
+        ]
+        let path = "/api/nerve/reports/summary?" + (query.percentEncodedQuery ?? "")
+        let (data, _) = try await execute(path: path)
+        return try JSONDecoder().decode(NerveReportResponse.self, from: data).data
+    }
+
     func uploadImage(imageData: Data, folder: String = "gallery") async throws -> String {
         // No public storage fallback for a clinical SaaS.
         throw NerveAuthError.unsupported
     }
 }
 
-// MARK: - Supabase Models
+// MARK: - NERVE Autonomous API Models
+struct NerveDoctorReport: Decodable, Identifiable {
+    let id: String
+    let name: String
+    let specialty: String?
+    let total: Int
+    let completed: Int
+    let cancelled: Int
+    let scheduled: Int
+    let patients: Int
+    let completionRate: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, specialty, total, completed, cancelled, scheduled, patients
+        case completionRate = "completion_rate"
+    }
+}
+
+struct NerveReportSummary: Decodable {
+    let totalPatients: Int
+    let activeDoctors: Int
+    let totalAppointments: Int
+    let completedAppointments: Int
+    let cancelledAppointments: Int
+    let scheduledAppointments: Int
+    let completionRate: Int?
+    let doctors: [NerveDoctorReport]
+
+    enum CodingKeys: String, CodingKey {
+        case totalPatients = "total_patients"
+        case activeDoctors = "active_doctors"
+        case totalAppointments = "total_appointments"
+        case completedAppointments = "completed_appointments"
+        case cancelledAppointments = "cancelled_appointments"
+        case scheduledAppointments = "scheduled_appointments"
+        case completionRate = "completion_rate"
+        case doctors
+    }
+}
+
+private struct NerveReportResponse: Decodable {
+    let data: NerveReportSummary
+}
+
+// MARK: - Doctor Profile
 struct NerveWorkDay: Codable {
     let active: Bool
     let start: String
@@ -333,6 +389,7 @@ struct DoctorProfileModel: Codable, Identifiable {
     let clinicCity: String?
     let clinicState: String?
     let clinicPostalCode: String?
+    let timezone: String?
     let footerText: String?
     let signatureLabel: String?
     let templateStyle: String?
@@ -374,6 +431,7 @@ struct DoctorProfileModel: Codable, Identifiable {
         case clinicCity = "clinic_city"
         case clinicState = "clinic_state"
         case clinicPostalCode = "clinic_postal_code"
+        case timezone
         case footerText = "footer_text"
         case signatureLabel = "signature_label"
         case templateStyle = "template_style"
@@ -454,6 +512,16 @@ struct AppointmentModel: Codable, Identifiable {
     let teleconsultaUrl: String?
     let paymentAmount: Double?
     let paymentStatus: String?
+
+    var localizedStatus: String {
+        switch (status ?? "").lowercased() {
+        case "scheduled", "programado": return "Programado"
+        case "checked_in", "en sala": return "En sala"
+        case "completed", "completado": return "Completado"
+        case "cancelled", "canceled", "cancelado": return "Cancelado"
+        default: return status ?? "Sin estado"
+        }
+    }
 
     var displayType: String {
         let val = (type ?? appointmentType ?? "").lowercased()

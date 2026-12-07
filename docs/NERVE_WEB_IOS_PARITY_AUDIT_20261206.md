@@ -7,6 +7,7 @@ Se comparó el código fuente real de la web tradicional, el nuevo backend autó
 - **No se asume** que la presencia de una pantalla equivale a funcionalidad.
 - **No se asume** que la web antigua y la app iOS comparten actualmente la misma base de datos.
 - Una acción funcional debe producir una respuesta autenticada de NERVE, persistir en PostgreSQL, reflejarse al recargar y mostrar errores reales al usuario.
+- La página pública de reservas independiente de assets legacy está activa en `/autonomous-doctor/<slug>` vía Nginx de NERVE; la API oculta médicos sin agenda publicada y la publicación exige datos médicos y horario. La web principal existente permanece intacta.
 - No se guardaron ni modificaron datos médicos reales en las pruebas: únicamente un consultorio sintético temporal y registros ficticios eliminados después.
 
 ## 2. Arquitectura confirmada
@@ -32,6 +33,7 @@ Se probaron de extremo a extremo con la API local sobre la misma DB de staging:
 - Registro y lectura de inventario y gastos con importes numéricos válidos.
 - Creación y listado de pacientes sintéticos, nota médica y prescripción **atómica**.
 - Creación, consulta, completado y cancelación **no destructiva** de cita.
+- Reportes por periodo y por médico calculados realmente en PostgreSQL, con control de rol; 1 cita ficticia cancelada se contabilizó correctamente.
 - Eliminación de todos los registros de QA al terminar: DB siguió con 1 clínica y 1 perfil; 0 registros sintéticos.
 
 ## 4. Matriz por módulo
@@ -53,7 +55,7 @@ Se probaron de extremo a extremo con la API local sobre la misma DB de staging:
 | WhatsApp / Evolution | QR, instancia, recordatorios de línea del doctor | Número configurable; se retiró falso estado "sincronizado" y avisos automáticos no confirmados | Pendiente |
 | Inventario | Stock, SKU, precios, alertas | Listar y crear stock reales. Edición, borrado, importación y alertas completas faltan | Parcial |
 | Finanzas | Ingresos, gastos, exportación, métodos de cobro | Gastos reales, suma y exportación CSV; sin conciliación Stripe/MP ni cobros activos | Parcial |
-| Reportes | Indicadores y gráficas | Indicadores básicos sin inventar tasa 100% vacía; falta exportación y gráficas | Parcial |
+| Reportes | Periodos actual/anterior/últimos tres, estadísticas por médico | API de reportes por clínica, periodos, desglose por médico, progreso y CSV; gráficas avanzadas pendientes | Parcial avanzada |
 | Equipo | Altas, perfiles y permisos | Consulta real de colaboradores por clínica; altas y roles no implementados | Parcial |
 | Suscripción | Checkout y planes web legacy | RevenueCat Test Store / entitlement, productos comerciales no operativos | Parcial |
 | Asistente IA | Concepto de asistente | Respuestas médicas de demostración eliminadas; sin proveedor clínico real | Pendiente |
