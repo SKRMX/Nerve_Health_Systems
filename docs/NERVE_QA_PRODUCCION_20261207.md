@@ -17,7 +17,7 @@
 - Chrome/Puppeteer en desarrollo tras la actualización: cuenta/consultorio ficticios; formulario de paciente; creación de nota; receta; cita; persistencia PostgreSQL; navegación posterior y limpieza completa. **Aprobado**.
 - Se corrigió el HTTP 500 del enrutamiento en desarrollo. Next 16.5.1 requiere `proxy.ts` en vez del antiguo `middleware.ts`, y se agregó prueba de regresión para rutas clínicas.
 - `npm audit --omit=dev`: **0 vulnerabilidades reportadas** después de actualizar Next.js a 16.5.1, Capacitor Android/iOS a 8.4.3 y corregir transitivas. La CLI de Capacitor se mantiene como dependencia de desarrollo; el resto del árbol de desarrollo se analiza por separado.
-- TypeScript y ESLint de componentes modificados pasan. Se agregó flujo de CI para TypeScript, políticas y vulnerabilidades en GitHub Actions; su primera ejecución remota requiere confirmación en GitHub.
+- TypeScript y ESLint de componentes modificados pasan. Se preparó un workflow para CI de TypeScript, políticas y vulnerabilidades en `/tmp/nerve-qa-20261207/nerve-web-verify.yml` en la Mac mini, pero **no se pudo publicar en GitHub** porque la integración OAuth no tiene permiso `workflow`. La ejecución continua en GitHub Actions aún está pendiente.
 
 ## Operaciones y seguridad del VPS
 - `app.nervehealthsystems.com`: páginas clínicas y legales HTTP 200, API de salud 200, APIs de pacientes/equipo/clínica sin sesión HTTP 401, check read-only reproducible en `scripts/smoke-production-readonly.sh`.
