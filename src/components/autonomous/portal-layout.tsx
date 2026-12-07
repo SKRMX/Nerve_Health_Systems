@@ -44,7 +44,7 @@ const items: MenuItem[] = [
   { path: "pacientes", label: "Pacientes", icon: UsersRound },
   { path: "expedientes", label: "Expedientes", icon: ClipboardList },
   { path: "recetas", label: "Recetas", icon: FileText },
-  { path: "inventario", label: "Inventario", icon: Boxes },
+  { path: "inventario", label: "Inventario", icon: Boxes, feature: "inventory.read" },
   { path: "finanzas", label: "Finanzas", icon: Wallet, feature: "finance.advanced" },
   { path: "reportes", label: "Reportes", icon: ChartNoAxesCombined, feature: "reports.advanced" },
   { path: "configuracion", label: "Configuración", icon: Settings2 },

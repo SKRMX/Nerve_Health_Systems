@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool, transaction } from "@/lib/autonomous/db";
+import { requirePlanFeature } from "@/lib/autonomous/plans";
 import {
   getIdentity, requireRole, parseUuid, requireText, AccessError, apiError,
 } from "@/lib/autonomous/session";
@@ -56,6 +57,12 @@ export async function POST(request: Request) {
       throw new AccessError(400, "Horario inválido (duración máxima cuatro horas)");
     }
     const type = body.appointment_type === "teleconsulta" ? "teleconsulta" : "presencial";
+    if (type === "teleconsulta") {
+      await requirePlanFeature(actor, "video.consultation");
+      if (process.env.NERVE_VIDEO_ENABLED !== "true") {
+        throw new AccessError(503, "Videollamadas todavía no disponibles");
+      }
+    }
     const note = typeof body.notes === "string" ? body.notes.slice(0, 3000) : null;
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 250) : null;
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool,transaction } from "@/lib/autonomous/db";
+import { requirePlanFeature, planLimits } from "@/lib/autonomous/plans";
 import { getIdentity,requireRole,parseUuid,AccessError,apiError } from "@/lib/autonomous/session";
 import { storeClinicalFile,deleteClinicalFile,MAX_CLINICAL_FILE_BYTES } from "@/lib/autonomous/private-storage";
 
@@ -22,6 +23,7 @@ export async function POST(request:Request){
  let stored:string|null=null;
  try{
   const actor=await getIdentity(request);requireRole(actor,["admin","doctor"]);
+  const tier=await requirePlanFeature(actor,"files.upload");
   const length=Number(request.headers.get("content-length")||0);
   if(length>MAX_CLINICAL_FILE_BYTES+100000) throw new AccessError(413,"Solicitud demasiado grande");
   const form=await request.formData();
@@ -32,10 +34,21 @@ export async function POST(request:Request){
     ?parseUuid(form.get("appointment_id"),"Cita"):null;
   const uploaded=form.get("file");
   if(!(uploaded instanceof File)) throw new AccessError(400,"Adjunta un archivo válido");
+  if(uploaded.size > planLimits[tier].maxAttachmentBytesPerFile) throw new AccessError(413,"Archivo excede el límite de tu plan");
   const description=typeof form.get("description")==="string"
     ?String(form.get("description")).slice(0,500):null;
   const filename=uploaded.name.replace(/[^\w.\- ]/g,"_").slice(0,180);
   const row=await transaction(async client=>{
+   // One clinic-level lock serializes all concurrent uploads against a shared
+   // per-clinic quota; no client-provided size/counters are trusted.
+   await client.query("SELECT id FROM public.clinics WHERE id=$1 FOR UPDATE",[actor.clinicId]);
+   const {rows:usageRows}=await client.query<{used:string}>(
+     "SELECT COALESCE(SUM(file_size),0)::bigint::text AS used " +
+     "FROM public.medical_record_photos WHERE clinic_id=$1",[actor.clinicId],
+   );
+   const used=BigInt(usageRows[0]?.used||"0");
+   if(used+BigInt(uploaded.size)>BigInt(planLimits[tier].maxClinicalStorageBytes))
+     throw new AccessError(413,"El almacenamiento del plan alcanzó su límite");
    const patient=await client.query("SELECT id FROM public.patients WHERE id=$1 AND clinic_id=$2",
     [patientId,actor.clinicId]);
    if(!patient.rowCount) throw new AccessError(404,"Paciente no encontrado");

@@ -40,7 +40,7 @@ function makeForm(profile:DoctorProfile):SettingsFields{
   };
 }
 export function ConfigurationPage() {
-  const {identity,refresh}=usePortal();
+  const {identity,refresh,allowed}=usePortal();
   const [initial,setInitial]=useState<DoctorProfile|null>(null);
   const [form,setForm]=useState<SettingsFields|null>(null);
   const [loading,setLoading]=useState(true);
@@ -70,7 +70,7 @@ export function ConfigurationPage() {
         slug:form.slug.trim().toLowerCase()||null,
         presencial_price:Number(form.presencial_price),
         schedule_settings:{...(initial?.schedule_settings||{}),duration:Number(form.duration),days:form.days},
-        booking_enabled:form.booking_enabled,
+        booking_enabled:form.booking_enabled && allowed("public.booking"),
       };
       const updated=await api<DoctorProfile>("/api/nerve/doctor/profile",{
         method:"PATCH",body:bodyJson(payload),
@@ -160,20 +160,20 @@ export function ConfigurationPage() {
             </div>
           </label>
           <label className="mt-5 flex items-center gap-3 text-sm font-medium text-slate-300">
-            <input type="checkbox" className="h-4 w-4 accent-teal-500" checked={form.booking_enabled}
+            <input type="checkbox" className="h-4 w-4 accent-teal-500" checked={form.booking_enabled && allowed("public.booking")} disabled={!allowed("public.booking")}
               onChange={e=>setForm({...form,booking_enabled:e.target.checked})}/>
-            Permitir reservas públicas de pacientes
+            Publicar página de reservas (Profesional o Clínica)
           </label>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            {bookingURL&&<a href={bookingURL} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+            {bookingURL&&allowed("public.booking")&&<a href={bookingURL} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
               <ExternalLink size={16}/> Ver página de reservas</a>}
-            {bookingURL&&<button type="button" className={secondaryButton} onClick={async()=>{
+            {bookingURL&&allowed("public.booking")&&<button type="button" className={secondaryButton} onClick={async()=>{
               try {await navigator.clipboard.writeText(bookingURL);setSuccess("Enlace copiado al portapapeles.");}
               catch {setError("Copia manualmente el enlace de reservas.");}
             }}><Copy size={16}/> Copiar enlace</button>}
           </div>
           <p className="mt-4 flex items-center gap-2 text-xs text-slate-500"><Info size={15}/>
-            Las reservas públicas sin pagos están disponibles. Los cobros en línea y avisos automáticos se configurarán por separado.
+            Las reservas públicas requieren plan Premium. Tus pacientes podrán reservar gratuitamente con correo y teléfono, hasta dos reservas por día. No se cobran anticipos ni comisiones por reservar.
           </p>
         </section>
         <div className="sticky bottom-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-teal-500/20 bg-[#091725]/95 p-4 shadow-xl backdrop-blur-xl">

@@ -8,6 +8,7 @@ export const dynamic="force-dynamic";
 export async function GET(request:Request){
  try{
   const actor=await getIdentity(request);requireRole(actor,["admin","doctor","receptionist"]);
+  await requirePlanFeature(actor,"inventory.read");
   const {rows}=await getPool().query(
     "SELECT id,clinic_id,name,sku,stock,purchase_price::double precision AS purchase_price,sale_price::double precision AS sale_price,min_stock_alert,created_at " +
     "FROM public.inventory_items WHERE clinic_id=$1 ORDER BY name LIMIT 1000",[actor.clinicId],

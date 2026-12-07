@@ -50,7 +50,18 @@ for (const invalid of [
   record("nerve_solo", "active", null),
 ]) assert.equal(policy.planFromVerifiedRecord(invalid, now), "free");
 assert.equal(policy.hasPlanFeature("free", "clinical.basic"), true);
-assert.equal(policy.hasPlanFeature("free", "inventory.write"), false);
+for (const feature of ["public.booking","video.consultation","reminders.automated",
+  "files.upload","inventory.read","inventory.write","finance.advanced",
+  "reports.advanced","clinic.dashboard"]) {
+  assert.equal(policy.hasPlanFeature("free",feature),false,"Free must not grant "+feature);
+}
+for (const feature of ["clinical.basic","files.read"]) {
+  assert.equal(policy.hasPlanFeature("free",feature),true);
+}
+assert.equal(policy.nervePricesMXN.professional.monthly,249);
+assert.equal(policy.nervePricesMXN.professional.annual,2490);
+assert.equal(policy.nervePricesMXN.clinic.monthly,699);
+assert.equal(policy.nervePricesMXN.clinic.annual,6990);
 assert.equal(policy.hasPlanFeature("professional", "inventory.write"), true);
 assert.equal(policy.hasPlanFeature("professional", "team.view"), false);
 assert.equal(policy.hasPlanFeature("clinic", "clinic.dashboard"), true);

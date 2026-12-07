@@ -12,7 +12,7 @@ export default async function AutonomousModule({ params }: { params: Promise<{ s
     case "pacientes": return <PatientDirectory/>;
     case "expedientes": return <RecordsDirectory mode="expedientes"/>;
     case "recetas": return <RecordsDirectory mode="recetas"/>;
-    case "inventario": return <InventoryPage/>;
+    case "inventario": return <FeatureGate feature="inventory.read"><InventoryPage/></FeatureGate>;
     case "finanzas": return <FeatureGate feature="finance.advanced"><FinancePage/></FeatureGate>;
     case "reportes": return <FeatureGate feature="reports.advanced"><ReportsPage/></FeatureGate>;
     case "configuracion": return <ConfigurationPage/>;

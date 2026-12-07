@@ -143,6 +143,8 @@ export function PatientDirectory() {
 export function PatientDetails({patient,canWriteRecords,initialTab,onUpdate}:{
   patient:Patient;canWriteRecords:boolean;initialTab?:PatientTab;onUpdate?:(patient:Patient)=>void;
 }) {
+  const {allowed}=usePortal();
+  const uploadAllowed=allowed("files.upload");
   const [tab,setTab]=useState<PatientTab>(initialTab||"historial");
   const [records,setRecords]=useState<MedicalRecord[]>([]);
   const [prescriptions,setPrescriptions]=useState<Prescription[]>([]);
@@ -316,14 +318,16 @@ export function PatientDetails({patient,canWriteRecords,initialTab,onUpdate}:{
       </section>:<section className={cardClass+" p-5 sm:p-6"}>
         <h3 className="mb-2 text-lg font-semibold">Archivos clínicos</h3>
         <p className="mb-5 text-xs text-slate-500">Adjunta imágenes o documentos relacionados con la atención. Solo personal autorizado podrá consultarlos.</p>
-        <form onSubmit={upload} className="mb-6 grid gap-3 rounded-xl border border-white/[0.07] bg-[#0b1627] p-4">
+        {uploadAllowed?<form onSubmit={upload} className="mb-6 grid gap-3 rounded-xl border border-white/[0.07] bg-[#0b1627] p-4">
           <label className={labelClass}><span>Seleccionar archivo</span>
             <input type="file" name="file" required accept="image/jpeg,image/png,image/webp,application/pdf"
               className={inputClass+" file:mr-4 file:rounded-lg file:border-0 file:bg-teal-600/15 file:px-3 file:py-1 file:text-teal-200"}/></label>
           <label className={labelClass}><span>Descripción (opcional)</span>
             <input name="description" maxLength={500} placeholder="Estudio, resultado o referencia" className={inputClass}/></label>
           <button type="submit" disabled={uploading} className={primaryButton+" w-fit"}><Upload size={16}/>{uploading?"Subiendo…":"Adjuntar archivo"}</button>
-        </form>
+        </form>:<p className="mb-5 rounded-xl border border-teal-500/20 bg-teal-500/5 p-4 text-sm text-slate-300">
+          Puedes consultar archivos anteriores. Para subir nuevos documentos, activa Profesional o Clínica.
+        </p>}
         {attachments.length?<div className="divide-y divide-white/[0.06]">{attachments.map(f=>
           <a key={f.id} target="_blank" rel="noopener noreferrer" href={f.url}
             className="flex items-center gap-3 py-3 text-sm hover:text-teal-200">

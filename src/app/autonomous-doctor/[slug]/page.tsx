@@ -114,10 +114,10 @@ export default function PublicMedicalBooking({params}:{params:Promise<{slug:stri
               {[
                 {label:"Nombre completo",value:name,change:setName,type:"text"},
                 {label:"Teléfono",value:phone,change:setPhone,type:"tel"},
-                {label:"Correo electrónico (opcional)",value:email,change:setEmail,type:"email"},
+                {label:"Correo electrónico",value:email,change:setEmail,type:"email"},
               ].map((field,i)=><label key={field.label} className="block">
                 <span className="text-sm text-slate-300">{field.label}</span>
-                <input type={field.type} value={field.value} required={i<2}
+                <input type={field.type} value={field.value} required
                   onChange={e=>field.change(e.target.value)}
                   maxLength={200}
                   className="mt-1 block w-full rounded-xl border border-slate-700 bg-slate-950 p-3"/>
@@ -125,10 +125,8 @@ export default function PublicMedicalBooking({params}:{params:Promise<{slug:stri
               <p className="text-xs text-slate-400">
                 Tu información se utilizará para gestionar esta cita en la clínica.
               </p>
-              {data.doctor.payment_required||data.doctor.payment_mode!=="ninguno"?
-                <p className="text-amber-300 text-sm">Las reservas con pago se habilitarán cuando termine la migración.</p>:null}
-              <button type="submit" disabled={!selectedSlot||submitting||data.doctor.payment_required
-                ||data.doctor.payment_mode!=="ninguno"}
+              <p className="text-xs text-slate-400">No hay pago por reservar. Máximo dos reservas por día con el mismo correo o teléfono.</p>
+              <button type="submit" disabled={!selectedSlot||submitting}
                 className="bg-teal-600 hover:bg-teal-500 disabled:opacity-50 py-3 w-full rounded-xl font-semibold">
                 {submitting?"Registrando cita…":"Confirmar reserva"}
               </button>

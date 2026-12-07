@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool,transaction } from "@/lib/autonomous/db";
+import { requirePlanFeature } from "@/lib/autonomous/plans";
 import { getIdentity,requireRole,parseUuid,AccessError,apiError } from "@/lib/autonomous/session";
 import {readClinicalFile,deleteClinicalFile} from "@/lib/autonomous/private-storage";
 
@@ -30,6 +31,7 @@ export async function GET(request:Request,{params}:Params){
 export async function DELETE(request:Request,{params}:Params){
  try{
   const actor=await getIdentity(request);requireRole(actor,["admin","doctor"]);
+  await requirePlanFeature(actor,"files.upload");
   const id=parseUuid((await params).id,"Archivo");
   const row=await transaction(async client=>{
     const found=await client.query(

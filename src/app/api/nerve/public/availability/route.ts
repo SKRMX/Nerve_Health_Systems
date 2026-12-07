@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool } from "@/lib/autonomous/db";
+import { getVerifiedPlan } from "@/lib/autonomous/plans";
 import { AccessError, apiError } from "@/lib/autonomous/session";
 
 export const runtime="nodejs";
@@ -37,12 +38,12 @@ export async function GET(request:Request){
   if(!/^[a-z0-9-]{3,100}$/.test(slug))throw new AccessError(404,"Médico no encontrado");
   const pool=getPool();
   const profile=await pool.query<{
-    user_id:string;slug:string;full_name:string;specialty:string;
+    user_id:string;clinic_id:string;slug:string;full_name:string;specialty:string;
     clinic_name:string;teleconsulta_enabled:boolean;teleconsulta_price:string;
     schedule_settings:Settings;timezone:string;payment_required:boolean;
     payment_mode:string;
   }>(
-    "SELECT d.user_id,d.slug,d.full_name,d.specialty,c.name AS clinic_name,"+
+    "SELECT d.user_id,d.clinic_id,d.slug,d.full_name,d.specialty,c.name AS clinic_name,"+
     "d.teleconsulta_enabled,d.teleconsulta_price,d.schedule_settings,d.timezone,"+
     "d.payment_required,d.payment_mode FROM public.doctor_profiles d "+
     "JOIN public.clinics c ON c.id=d.clinic_id JOIN public.users u ON u.id=d.user_id "+
@@ -51,6 +52,8 @@ export async function GET(request:Request){
   );
   const doctor=profile.rows[0];
   if(!doctor)throw new AccessError(404,"Médico no encontrado");
+  if((await getVerifiedPlan(doctor.clinic_id))==="free")
+    throw new AccessError(404,"El enlace de reservas no está disponible");
   const settings:Settings=doctor.schedule_settings||{};
   const duration=Number(settings.duration||30);
   if(!Number.isInteger(duration)||duration<10||duration>120)
@@ -100,9 +103,9 @@ export async function GET(request:Request){
   return NextResponse.json({
     doctor:{user_id:doctor.user_id,slug:doctor.slug,full_name:doctor.full_name,
       specialty:doctor.specialty,clinic_name:doctor.clinic_name,
-      teleconsulta_enabled:doctor.teleconsulta_enabled,
+      teleconsulta_enabled:doctor.teleconsulta_enabled && process.env.NERVE_VIDEO_ENABLED==="true",
       teleconsulta_price:doctor.teleconsulta_price,
-      payment_required:doctor.payment_required,payment_mode:doctor.payment_mode},
+      payment_required:false,payment_mode:"ninguno"},
     timezone,duration,availableSlotsByDay:slots,
   },{headers:{"Cache-Control":"public, max-age=15"}});
  }catch(error){return apiError(error);}

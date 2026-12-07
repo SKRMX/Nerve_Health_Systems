@@ -59,6 +59,17 @@ export async function PATCH(request: Request) {
     if (advanced.some(key => Object.hasOwn(input, key))) {
       await requirePlanFeature(actor, "profile.branding");
     }
+    // Premium costs are checked server-side for every activation.
+    // Deactivation must remain possible when a subscription expires.
+    if (input.booking_enabled === true) await requirePlanFeature(actor,"public.booking");
+    if (input.teleconsulta_enabled === true) await requirePlanFeature(actor,"video.consultation");
+    if (input.whatsapp_reminders_enabled === true) await requirePlanFeature(actor,"reminders.automated");
+    // No patient checkout, deposits, Stripe or Mercado Pago for booking.
+    if (Object.hasOwn(input,"payment_required") ||
+        Object.hasOwn(input,"payment_mode") ||
+        Object.hasOwn(input,"anticipo_amount")) {
+      throw new AccessError(400,"NERVE no cobra por reservar una cita");
+    }
     const changes: Record<string, unknown> = {};
     const strings = [
       "full_name","specialty","license_number","university","bio",
@@ -162,13 +173,6 @@ export async function PATCH(request: Request) {
       changes[key] = amount;
     }
 
-    if (Object.hasOwn(input, "payment_mode")) {
-      const mode = input.payment_mode;
-      if (!["ninguno", "anticipo", "completo"].includes(String(mode))) {
-        throw new AccessError(400, "Modo de cobro inválido");
-      }
-      changes.payment_mode = mode;
-    }
 
     let newClinicName: string | null = null;
     if (Object.hasOwn(input, "clinic_name")) {
@@ -228,7 +232,8 @@ export async function PATCH(request: Request) {
         values.push(enforceBooking, changes.slug ?? null);
         const response = await client.query(
           "UPDATE public.doctor_profiles SET " + assignments.join(",") +
-          ",updated_at=now() WHERE clinic_id=$1 AND user_id=$2 AND " +
+          ",payment_required=false,payment_mode='ninguno',anticipo_amount=0," +
+          "updated_at=now() WHERE clinic_id=$1 AND user_id=$2 AND " +
           "(NOT $" + (values.length - 1) + "::boolean OR slug IS NOT NULL OR $" +
           values.length + "::text IS NOT NULL) RETURNING id",
           values,
