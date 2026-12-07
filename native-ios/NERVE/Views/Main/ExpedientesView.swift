@@ -886,8 +886,10 @@ class PrescriptionPDFHelper {
         let format = UIGraphicsPDFRendererFormat()
         format.documentInfo = pdfMetaData as [String: Any]
 
-        let pageWidth: CGFloat = 612 // Letter size 8.5 x 11 in at 72 dpi
-        let pageHeight: CGFloat = 792
+        // Match the web settings: letter (8.5×11) or half letter (8.5×5.5).
+        let pageWidth: CGFloat = 612
+        let pageHeight: CGFloat = doctor?.pageSize == "half" ? 396 : 792
+        let isHalfPage = pageHeight == 396
         let pageRect = CGRect(x: 0, y: 0, width: pageWidth, height: pageHeight)
 
         let renderer = UIGraphicsPDFRenderer(bounds: pageRect, format: format)
@@ -897,13 +899,23 @@ class PrescriptionPDFHelper {
 
             let margin: CGFloat = 40
             let contentWidth = pageWidth - margin * 2
-            var currentY: CGFloat = 40
+            var currentY: CGFloat = isHalfPage ? 20 : 40
 
-            let tealColor = UIColor(red: 0.05, green: 0.58, blue: 0.53, alpha: 1.0) // #0d9488
+            // Web recipe themes: Classic = teal, Modern = blue, Minimal = gray.
+            let template = doctor?.templateStyle ?? "classic"
+            let tealColor: UIColor
+            switch template {
+            case "modern": tealColor = UIColor(red: 0.15, green: 0.39, blue: 0.92, alpha: 1)
+            case "minimal": tealColor = UIColor(red: 0.58, green: 0.64, blue: 0.72, alpha: 1)
+            default: tealColor = UIColor(red: 0.05, green: 0.58, blue: 0.53, alpha: 1)
+            }
             let darkText = UIColor(red: 0.06, green: 0.09, blue: 0.16, alpha: 1.0) // #0f172a
             let subText = UIColor(red: 0.39, green: 0.45, blue: 0.55, alpha: 1.0) // #64748b
             let lightGrayText = UIColor(red: 0.58, green: 0.64, blue: 0.72, alpha: 1.0) // #94a3b8
-            let boxBg = UIColor(red: 0.97, green: 0.98, blue: 0.99, alpha: 1.0) // #f8fafc
+            let boxBg = template == "modern"
+                ? UIColor(red: 0.94, green: 0.97, blue: 1.0, alpha: 1.0)
+                : template == "minimal" ? UIColor.white
+                : UIColor(red: 0.97, green: 0.98, blue: 0.99, alpha: 1.0)
             let boxBorder = UIColor(red: 0.89, green: 0.91, blue: 0.94, alpha: 1.0) // #e2e8f0
 
             // 1. ENCABEZADO MÉDICO Y CONSULTORIO (ESTILO WEB DUAL-COLUMN)
@@ -971,7 +983,7 @@ class PrescriptionPDFHelper {
             headerLine.move(to: CGPoint(x: margin, y: currentY))
             headerLine.addLine(to: CGPoint(x: pageWidth - margin, y: currentY))
             tealColor.setStroke()
-            headerLine.lineWidth = 2
+            headerLine.lineWidth = template == "modern" ? 3 : (template == "minimal" ? 0.5 : 2)
             headerLine.stroke()
 
             currentY += 16
@@ -1029,6 +1041,24 @@ class PrescriptionPDFHelper {
             for med in medications {
                 guard !med.name.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
 
+                // Split multi-drug recipes across PDF pages rather than
+                // overlapping the signature or clipping medication text.
+                let requiredHeight: CGFloat = 17 +
+                    (med.dosage.isEmpty ? 0 : 14) +
+                    (med.instructions.isEmpty ? 0 : 14) + 12
+                if currentY + requiredHeight > pageHeight - 142 {
+                    context.beginPage()
+                    currentY = isHalfPage ? 30 : 55
+                    "Rx — Continuación".draw(
+                        at: CGPoint(x: margin, y: currentY),
+                        withAttributes: [
+                            .font: UIFont.boldSystemFont(ofSize: 15),
+                            .foregroundColor: tealColor
+                        ]
+                    )
+                    currentY += 34
+                }
+
                 let medStartY = currentY
 
                 let medTitle = "\(medIdx). \(med.name)"
@@ -1055,7 +1085,7 @@ class PrescriptionPDFHelper {
                 sideBar.move(to: CGPoint(x: margin + 4, y: medStartY))
                 sideBar.addLine(to: CGPoint(x: margin + 4, y: currentY - 2))
                 tealColor.setStroke()
-                sideBar.lineWidth = 2.5
+                sideBar.lineWidth = template == "modern" ? 3 : (template == "minimal" ? 0.5 : 2.5)
                 sideBar.stroke()
 
                 currentY += 12
@@ -1063,6 +1093,11 @@ class PrescriptionPDFHelper {
             }
 
             if !generalInstructions.trimmingCharacters(in: .whitespaces).isEmpty {
+                // The preview disclaimer must never collide with the signature.
+                if currentY + 110 > pageHeight - 135 {
+                    context.beginPage()
+                    currentY = isHalfPage ? 30 : 55
+                }
                 currentY += 8
                 let genTitleAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 10), .foregroundColor: subText]
                 "INDICACIONES GENERALES:".draw(at: CGPoint(x: margin + 4, y: currentY), withAttributes: genTitleAttrs)
