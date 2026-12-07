@@ -90,6 +90,22 @@ try {
   assert.equal(later.data.data.clinic_name, "Consultorio de pruebas");
   console.log("PASS: profile completed later, fields persist in NERVE PostgreSQL");
 
+  // Verify the freemium boundary before granting synthetic Premium access.
+  const freePublicPage = await request("/api/nerve/doctor/profile", "PATCH", {
+    booking_enabled: true
+  }, cookie);
+  assert.equal(freePublicPage.status, 403);
+  const freeInventory = await request("/api/nerve/inventory", "GET", undefined, cookie);
+  assert.equal(freeInventory.status, 403);
+  console.log("PASS: free tier retains clinical basics but restricts paid services");
+
+  // Synthetic entitlement for DEV test only. Never grant in production.
+  await client.query(
+    "INSERT INTO nerve.revenuecat_clinic_state " +
+    "(clinic_id,app_user_id,entitlement_key,subscription_status,period_end,last_event_timestamp_ms,last_event_id) " +
+    "VALUES($1,$2,'nerve_clinic','active',now()+interval '30 days',$3,$4)",
+    [clinicId,userId,Date.now(),randomUUID()],
+  );
   const settings = await request("/api/nerve/doctor/profile", "PATCH", {
     social_links: { website: "https://example.com" },
     schedule_settings: {
@@ -101,8 +117,6 @@ try {
     },
     presencial_price: 350,
     teleconsulta_price: 0,
-    anticipo_amount: 0,
-    payment_mode: "ninguno",
     booking_enabled: false
   }, cookie);
   assert.equal(settings.status, 200, JSON.stringify(settings.data));
@@ -266,6 +280,7 @@ try {
       await client.query("DELETE FROM public.patients WHERE clinic_id=$1", [clinicId]);
       await client.query("DELETE FROM public.inventory_items WHERE clinic_id=$1", [clinicId]);
       await client.query("DELETE FROM public.clinic_expenses WHERE clinic_id=$1", [clinicId]);
+      await client.query("DELETE FROM nerve.revenuecat_clinic_state WHERE clinic_id=$1", [clinicId]);
       await client.query("DELETE FROM public.doctor_profiles WHERE clinic_id=$1", [clinicId]);
       await client.query("DELETE FROM public.users WHERE clinic_id=$1", [clinicId]);
       await client.query("DELETE FROM public.clinics WHERE id=$1", [clinicId]);

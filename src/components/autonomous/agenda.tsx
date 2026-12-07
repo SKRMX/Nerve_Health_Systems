@@ -143,7 +143,8 @@ export function Agenda() {
           </select></label>
         <label className={labelClass}><span>Modalidad</span>
           <select className={inputClass} value={type} onChange={e=>setType(e.target.value as typeof type)}>
-            <option value="presencial">Presencial</option><option value="teleconsulta">Teleconsulta</option>
+            <option value="presencial">Presencial</option>
+            {identity.plan.capabilities["video.consultation"]&&<option value="teleconsulta">Teleconsulta (Premium)</option>}
           </select></label>
         <label className={labelClass}><span>Motivo de consulta</span>
           <input className={inputClass} maxLength={200} placeholder="Consulta general…" value={title}
