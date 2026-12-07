@@ -188,21 +188,24 @@ struct LoginView: View {
         .padding(.top, 22)
         .padding(.bottom, 11)
         .frame(maxWidth: .infinity)
-        .background {
+        // A feathered vignette extends ABOVE the buttons instead of creating
+        // a rectangular dock with a visible horizontal edge.
+        .background(alignment: .bottom) {
             LinearGradient(
-                colors: [
-                    Color(red: 0.065, green: 0.085, blue: 0.14).opacity(0.98),
-                    Color(red: 0.028, green: 0.039, blue: 0.072).opacity(0.99)
+                stops: [
+                    .init(color: .clear, location: 0.00),
+                    .init(color: Color(red: 0.015, green: 0.025, blue: 0.055).opacity(0.16), location: 0.23),
+                    .init(color: Color(red: 0.017, green: 0.028, blue: 0.060).opacity(0.53), location: 0.52),
+                    .init(color: Color(red: 0.018, green: 0.027, blue: 0.057).opacity(0.91), location: 0.83),
+                    .init(color: Color(red: 0.018, green: 0.026, blue: 0.054), location: 1.00)
                 ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(Color.white.opacity(0.14))
-                    .frame(height: 0.5)
-            }
+            .frame(height: 425)
+            .offset(y: 35)
             .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
         }
     }
 
