@@ -102,6 +102,13 @@ final class SupabaseManager {
         req.timeoutInterval = 25
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if body != nil { req.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        // Better Auth applies browser Origin/CSRF checks to session mutations.
+        // URLSession does not automatically attach Origin like a browser does.
+        // Use only this app's own first-party API origin; do not disable
+        // Better Auth's server-side origin or CSRF protections.
+        if path.hasPrefix("/api/nerve/auth/") && method != "GET" {
+            req.setValue(apiBaseUrl, forHTTPHeaderField: "Origin")
+        }
         if authenticated, let token = session?.token {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }

@@ -45,10 +45,21 @@ enum NerveNonce {
 
 @MainActor
 enum NerveGoogleSignIn {
+    static var isConfigured: Bool {
+        let clientID = (Bundle.main.object(forInfoDictionaryKey: "NerveGoogleClientID") as? String ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard clientID.hasSuffix(".apps.googleusercontent.com") else { return false }
+        let prefix = clientID.replacingOccurrences(of: ".apps.googleusercontent.com", with: "")
+        let scheme = "com.googleusercontent.apps." + prefix
+        let configured = (Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]] ?? [])
+            .flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+        return configured.contains(scheme)
+    }
+
     static func signInToken() async throws -> String {
         let clientID = (Bundle.main.object(forInfoDictionaryKey: "NerveGoogleClientID") as? String ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard clientID.hasSuffix(".apps.googleusercontent.com") else {
+        guard isConfigured, clientID.hasSuffix(".apps.googleusercontent.com") else {
             throw NerveSocialLoginError.missingGoogleConfiguration
         }
 

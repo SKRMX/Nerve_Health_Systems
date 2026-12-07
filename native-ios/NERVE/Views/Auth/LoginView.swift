@@ -156,6 +156,13 @@ struct LoginView: View {
 
             googleButton
 
+            if !NerveGoogleSignIn.isConfigured {
+                Text("Google estará disponible cuando se configure la conexión de NERVE.")
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.57))
+                    .multilineTextAlignment(.center)
+            }
+
             if authVM.isLoading {
                 ProgressView("Verificando tu cuenta…")
                     .font(.footnote)
@@ -219,9 +226,9 @@ struct LoginView: View {
                     .scaledToFit()
                     .frame(width: 21, height: 21)
 
-                Text("Continuar con Google")
+                Text(NerveGoogleSignIn.isConfigured ? "Continuar con Google" : "Google · Pendiente")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.94))
+                    .foregroundStyle(.white.opacity(NerveGoogleSignIn.isConfigured ? 0.94 : 0.55))
             }
             .frame(maxWidth: .infinity)
             .frame(height: 54)
@@ -235,8 +242,10 @@ struct LoginView: View {
             }
         }
         .buttonStyle(.plain)
-        .disabled(authVM.isLoading)
-        .accessibilityLabel("Continuar con Google")
+        .disabled(authVM.isLoading || !NerveGoogleSignIn.isConfigured)
+        .accessibilityLabel(NerveGoogleSignIn.isConfigured
+                            ? "Continuar con Google"
+                            : "Google no configurado todavía en NERVE")
     }
 }
 
