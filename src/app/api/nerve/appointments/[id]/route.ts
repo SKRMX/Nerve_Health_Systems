@@ -72,6 +72,21 @@ export async function PATCH(request: Request,{params}:Params) {
         throw new AccessError(400,"Notas de cita inválidas");
       }
       const updated=await transaction(async db=>{
+        const target = await db.query<{ doctor_id: string }>(
+          "SELECT doctor_id FROM public.appointments WHERE id=$1 AND clinic_id=$2 " +
+          "AND ($3::text IS NULL OR doctor_id=$3)",
+          [id,actor.clinicId,actor.role==="doctor"?actor.userId:null],
+        );
+        if (!target.rowCount) throw new AccessError(404, "Cita no encontrada");
+        await db.query("SELECT pg_advisory_xact_lock(hashtext($1))",
+          [actor.clinicId + ":" + target.rows[0].doctor_id]);
+        const overlap = await db.query(
+          "SELECT id FROM public.appointments WHERE clinic_id=$1 AND doctor_id=$2 AND id<>$3 " +
+          "AND status NOT IN('cancelled','canceled','Cancelado') " +
+          "AND start_time < $5 AND end_time > $4 LIMIT 1",
+          [actor.clinicId,target.rows[0].doctor_id,id,startDate.toISOString(),endDate.toISOString()],
+        );
+        if (overlap.rowCount) throw new AccessError(409, "El médico ya tiene una cita en ese horario");
         const result=await db.query(
           "UPDATE public.appointments SET start_time=$3,end_time=$4," +
           "title=COALESCE($5,title),notes=COALESCE($6,notes),updated_at=now() " +

@@ -59,7 +59,15 @@ export async function POST(request: Request) {
     const note = typeof body.notes === "string" ? body.notes.slice(0, 3000) : null;
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 250) : null;
 
+    if (start.getTime() < Date.now() - 60000 ||
+        start.getTime() > Date.now() + 366 * 86400000) {
+      throw new AccessError(400, "La cita debe programarse en una fecha futura");
+    }
     const result = await transaction(async (client) => {
+      // Serialize scheduling by clinician to avoid overlapping appointments
+      // even if two users save at the same time.
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",
+        [actor.clinicId + ":" + doctorId]);
       const check = await client.query(
         "SELECT (SELECT count(*) FROM public.users WHERE id=$2 AND clinic_id=$1 AND active) AS doctors, " +
         "(SELECT count(*) FROM public.patients WHERE id=$3 AND clinic_id=$1) AS patients",
@@ -67,6 +75,15 @@ export async function POST(request: Request) {
       );
       if (Number(check.rows[0].doctors) !== 1 || Number(check.rows[0].patients) !== 1) {
         throw new AccessError(404, "Paciente o médico no pertenece a esta clínica");
+      }
+      const conflict = await client.query(
+        "SELECT id FROM public.appointments WHERE clinic_id=$1 AND doctor_id=$2 " +
+        "AND status NOT IN('cancelled','canceled','Cancelado') " +
+        "AND start_time < $4 AND end_time > $3 LIMIT 1",
+        [actor.clinicId, doctorId, start.toISOString(), end.toISOString()],
+      );
+      if (conflict.rowCount) {
+        throw new AccessError(409, "El médico ya tiene una cita en ese horario");
       }
       const appointment = await client.query(
         "INSERT INTO public.appointments " +
