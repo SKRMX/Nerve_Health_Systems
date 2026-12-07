@@ -43,3 +43,7 @@ Todos pasaron el 2026-12-06. Los usuarios/clínicas/pacientes de prueba del scri
 - Otras pantallas nativas conservan algunos modelos y llamadas antiguas; los adaptadores a la API nueva son parciales y fallan cerrados si no existe endpoint compatible.
 - La conexión de un iPhone físico y el despliegue público deben usar un backend de staging HTTPS; no enviar datos reales por HTTP LAN.
 - Pendientes: OAuth Apple/Google, notificaciones Evolution Go, reglas de suscripción RevenueCat/Stripe y validación clínica/seguridad antes de App Store.
+
+## Preferencia de instalación iOS
+
+En pruebas futuras priorizar **iPhone 16 Pro Max físico por conexión inalámbrica**, comprobando en devicectl que Transport Type sea localNetwork. Solo usar cable o simulador como alternativa si la instalación Wi-Fi falla. No guardar identificadores personales del dispositivo en Git. El 2026-12-06 NERVE se instaló y abrió exitosamente por Wi-Fi en este equipo.
