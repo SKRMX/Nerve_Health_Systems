@@ -18,6 +18,19 @@ type PortalValue = {
   allowed: (feature: string) => boolean;
 };
 const Context = createContext<PortalValue | null>(null);
+function canUse(identity: Identity, feature: string): boolean {
+  const role = identity.profile.role;
+  const byRole: Record<string, string[]> = {
+    "finance.advanced": ["admin"],
+    "reports.advanced": ["admin", "doctor"],
+    "inventory.write": ["admin", "doctor"],
+    "profile.branding": ["admin", "doctor"],
+    "clinic.dashboard": ["admin"],
+    "team.view": ["admin"],
+  };
+  return Boolean(identity.plan.capabilities?.[feature]) &&
+    (!byRole[feature] || byRole[feature].includes(role));
+}
 export function usePortal() {
   const value = useContext(Context);
   if (!value) throw new Error("NERVE portal context missing");
@@ -57,7 +70,7 @@ function Sidebar({ identity, onNavigate, signOut, pathname }: {
       {items.map(item => {
         const href = navURL(item.path);
         const active = pathname === href;
-        const locked = item.feature ? !identity.plan.capabilities?.[item.feature] : false;
+        const locked = item.feature ? !canUse(identity, item.feature) : false;
         const Icon = item.icon;
         return <Link key={item.path} href={href} onClick={onNavigate}
           aria-current={active ? "page" : undefined}
@@ -137,7 +150,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
   </main>;
 
   const value: PortalValue = {
-    identity, refresh, allowed: (feature: string) => Boolean(identity.plan.capabilities?.[feature]),
+    identity, refresh, allowed: (feature: string) => canUse(identity, feature),
   };
   const section = items.find(item => navURL(item.path) === pathname)?.label ?? "Mi consultorio";
   return <Context.Provider value={value}>

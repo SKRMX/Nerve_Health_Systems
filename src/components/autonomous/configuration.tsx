@@ -49,6 +49,7 @@ export function ConfigurationPage() {
   const [success,setSuccess]=useState("");
   const admin=identity.profile.role==="admin";
   useEffect(()=>{
+    if(identity.profile.role==="receptionist"){setLoading(false);return;}
     api<DoctorProfile>("/api/nerve/doctor/profile").then(profile=>{
       setInitial(profile);setForm(makeForm(profile));
     }).catch(e=>setError(e instanceof Error?e.message:"No se pudo cargar la configuración"))
@@ -68,7 +69,7 @@ export function ConfigurationPage() {
         clinic_phone:form.clinic_phone,clinic_email:form.clinic_email,
         slug:form.slug.trim().toLowerCase()||null,
         presencial_price:Number(form.presencial_price),
-        schedule_settings:{duration:Number(form.duration),days:form.days},
+        schedule_settings:{...(initial?.schedule_settings||{}),duration:Number(form.duration),days:form.days},
         booking_enabled:form.booking_enabled,
       };
       const updated=await api<DoctorProfile>("/api/nerve/doctor/profile",{
@@ -80,6 +81,14 @@ export function ConfigurationPage() {
     }catch(e){setError(e instanceof Error?e.message:"No fue posible guardar la configuración");}
     finally{setSaving(false);}
   }
+  if(identity.profile.role==="receptionist") return <div>
+    <SectionHeader eyebrow="Cuenta y consultorio" title="Configuración"
+      description="La edición del perfil médico está reservada a profesionales autorizados."/>
+    <div className={cardClass+" p-6 text-sm text-slate-400"}>
+      Tu cuenta de recepción puede gestionar pacientes y citas. Solicita al administrador
+      del consultorio cualquier cambio en los datos profesionales o la agenda pública.
+    </div>
+  </div>;
   const bookingURL=form?.slug?"https://app.nervehealthsystems.com/autonomous-doctor/"+form.slug:"";
   return <div>
     <SectionHeader eyebrow="Preferencias del consultorio" title="Configuración"
