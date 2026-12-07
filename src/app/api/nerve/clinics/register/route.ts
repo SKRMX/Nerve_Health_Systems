@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       if (exists.rows.length) throw new AccessError(409, "Ya tienes una clínica asignada");
       const clinics = await client.query<{ id: string }>(
         "INSERT INTO public.clinics (name, subscription_tier, subscription_status) " +
-        "VALUES ($1, 'solo', 'trial') RETURNING id", [clinicName],
+        "VALUES ($1, 'solo', 'inactive') RETURNING id", [clinicName],
       );
       const clinicId = clinics.rows[0].id;
       await client.query(

@@ -39,3 +39,24 @@ No hay precios de producción, productos de suscripción reales de Apple/Google,
 3. Configurar los dos planes con precios explícitos aprobados, probar la restauración de compras y sincronizar el estado con Better Auth por un webhook verificado.
 4. Para pagos de reservas, mantener Stripe Connect/Mercado Pago aparte de RevenueCat, usando infraestructura exclusiva de NERVE.
 5. Verificar login, suscripciones y acceso en iPhone 16 Pro Max por Wi-Fi.
+
+## Integración funcional adicional (6 de diciembre de 2026, 22 h CDMX aprox.)
+
+- App nativa SwiftUI en Mac mini: dependencia oficial RevenueCat SDK 5.107.0 (SPM), configuración en `NERVE/Core/StoreKitManager.swift`. En Debug se usa únicamente Test Store, mientras Release usa la clave pública iOS. El App User ID es el ID de Better Auth, no el correo ni el slug.
+- Las compras, la restauración y la consulta de plan pasan por el SDK RevenueCat y solo se consideran activas cuando devuelve un entitlement `nerve_solo` o `nerve_clinic`. Ya no existe prueba de 14 días concedida automáticamente ni precio ficticio visible.
+- Compilación simulador y compilación física de NERVE pasaron con Xcode 27.2. La nueva app fue instalada y lanzada en iPhone 16 Pro Max. En esa ejecución devicectl reportó transporte `wired`, aunque la preferencia es instalar por Wi-Fi (`localNetwork`).
+- Backend `nerve-core-autonomous`: migración `db/migrations/005_revenuecat_event_ledger.sql` aplicada exclusivamente a `nerve_dev`; receptor `/api/nerve/integrations/revenuecat` con autorización, firma HMAC, ID de aplicación permitido, deduplicación, controles de orden temporal y estado de clínica; los tests `tests/autonomous/revenuecat-webhook.test.mjs` pasaron y limpiaron datos sintéticos. Pasaron también los tests de seguridad y reservas públicas.
+- Se creó en RevenueCat un webhook **DESACTIVADO** llamado `NERVE · Backend suscripciones (pendiente de activar)` con ID `whintgrbc8ccf0919ea4f3a9e17e6fd07366532` apuntando a `https://nervehealthsystems.com/api/nerve/integrations/revenuecat`. **No activarlo** hasta que esa ruta responda en HTTPS y se instale la cabecera `Authorization: Bearer ...` en Dashboard, se active HMAC y se copie el secreto **real** de RevenueCat al backend. El secreto HMAC temporal creado para pruebas locales NO corresponde a la firma de RevenueCat en el dashboard.
+- La configuración para producción queda en `.env.production.example` sin secretos. Nunca almacenar secretos en Git o en el cliente iOS.
+- Las apps RevenueCat iOS y Android existen, pero todavía no tienen conectadas las credenciales de App Store Connect / Google Play. Los dos productos de prueba NO representan productos comerciales ni precios reales.
+- Existe además un proyecto RevenueCat vacío duplicado `proj30391b55` (solo Test Store). No modificar ni confundir con el operativo `proj8c8e2742`. No se ha eliminado por no haber opción de borrado segura disponible.
+- El sitio de producción aún no expone la nueva API Better Auth ni el webhook. No publicar ni cobrar hasta completar despliegue HTTPS, OAuth real, validación de políticas y pruebas finales.
+
+### Pruebas de repetición
+
+```bash
+cd ~/Desktop/NERVE/nerve-core-autonomous
+node --env-file=.env.autonomous.local tests/autonomous/revenuecat-webhook.test.mjs
+node --env-file=.env.autonomous.local --test tests/autonomous/db-security.test.mjs tests/autonomous/public-booking.test.mjs
+./node_modules/.bin/tsc --noEmit
+```
