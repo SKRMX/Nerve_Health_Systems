@@ -1,0 +1,36 @@
+name: NERVE iOS native verification
+
+on:
+  push:
+    branches:
+      - feature/self-hosted-backend
+    paths:
+      - 'native-ios/**'
+      - 'tests/autonomous/native-settings-parity-contract.test.mjs'
+      - '.github/workflows/nerve-ios-verify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-native:
+    name: Build native NERVE (no signing)
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show installed Xcode version
+        run: xcodebuild -version
+      - name: Check native/settings source contracts
+        run: node --test tests/autonomous/native-settings-parity-contract.test.mjs
+      - name: Build NERVE for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project native-ios/NERVE.xcodeproj \
+            -scheme NERVE \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee "$RUNNER_TEMP/nerve-ios-build.log"
