@@ -85,3 +85,38 @@ Se probaron de extremo a extremo con la API local sobre la misma DB de staging:
 - Un flujo web legacy basado en Supabase no se puede declarar sincronizado con PostgreSQL sin migración de API, sesiones y datos.
 - Los controles y fichas que todavía requieran sistemas externos permanecerán señalizados como pendientes, no como conectados.
 - No se tocaron carpetas, credenciales ni suscripciones de otros proyectos.
+
+## 8. Auditoría adicional de código y rediseño nativo — 7 de diciembre de 2026
+
+**Método de comprobación:** Se reabrieron los archivos del repositorio exacto \`SKRMX/Nerve_Health_Systems\` (rama \`feature/self-hosted-backend\`), incluidos los módulos web de Agenda, Pacientes, Expedientes, Inventario, Finanzas, Equipo, Reportes y Configuración, y los archivos \`native-ios/NERVE/Views/Main/*\`. La sesión remota de Mac mini y el navegador autenticado no estaban disponibles durante esta pasada. Por tanto, **la revisión adicional es de código, no un recorrido interactivo de una cuenta web nueva**, y los cambios en GitHub **todavía no equivalen a instalación ni despliegue del VPS**.
+
+### Cambios de código en la rama de desarrollo
+
+- **Ajustes de SwiftUI rediseñado:** se quitaron las pestañas horizontales que cortaban los títulos. Las opciones se muestran en grupos verticales de Consultorio, Recetas y documentos, Gestión del consultorio, Cuenta y facturación, y legales al final. Se conservaron las 18 rutas de configuración que sí corresponden a funciones existentes. La tarjeta de suscripción es compacta y evita presentar datos no verificados como renovaciones reales.
+- **Se eliminó "Nerve AI":** no quedan tarjetas, navegación a ese módulo ni la falsa pantalla de asistente clínico en \`PerfilView.swift\`. El resto de pantallas principales tampoco contiene esa marca.
+- **Vista previa real de receta:** \`PrescriptionPreviewSheet\` ahora presenta el resultado de \`PrescriptionPDFHelper.generatePrescriptionPDF\` dentro de \`PDFKit\`, no texto SwiftUI y un medicamento de ejemplo copiado. Se ofrecen imprimir, compartir PDF y actualizar. La previsualización genera un documento visiblemente marcado como muestra no válida. El generador incorporó estilos clásico, moderno y minimalista y tamaño media carta; más pruebas visuales necesarias en iPhone para recetas largas.
+- **Inventario:** nueva API \`PATCH/DELETE /api/nerve/inventory/[id]\` limitada por \`clinic_id\` y roles \`admin/doctor\`, con registro en \`nerve.audit_log\`. El móvil añade edición, confirmación para eliminar, stock mínimo, precio de compra/venta, valoración y resumen de escasez. La versión web tiene estas operaciones en Supabase; la nueva API las aproxima en PostgreSQL.
+- **Verificación de contratos:** \`tests/autonomous/native-settings-parity-contract.test.mjs\` comprueba que los controles de Ajustes, el visor PDF y las rutas de inventario no retrocedan a marcadores falsos. También se creó \`.github/workflows/nerve-ios-verify.yml\` para intentar compilar iOS en un runner macOS cuando la Mac mini no esté conectada.
+
+### Paridad exacta aún pendiente
+
+| Área web original | Operaciones web comprobadas en código | Estado nativo / nuevo backend |
+|---|---|---|
+| Agenda | Navegación entre periodos, alta de cita, cambio de horario, vincular paciente, registro rápido, completar/eliminar, notificaciones | Alta, listado, cambios de estado y cancelación en PostgreSQL; **reprogramar, triage y notificaciones todavía no equivalentes** |
+| Pacientes | Alta, edición, búsqueda, expediente, agendar y borrar | Alta, edición y búsqueda ya presentes; borrar y navegación cruzada aún por validar |
+| Expedientes | Notas, recetas, fotos clínicas, QR para subir fotos, seguimiento y costos | Notas y receta atómica, PDF nativo; **fotos/QR, seguimiento y consumos de inventario pendientes** |
+| Inventario | Alta, edición, baja, filtros, valor y alertas | Código nuevo equivalente para CRUD y métricas; **sin compilar, probar en dispositivo o desplegar la API nueva aún** |
+| Finanzas | Gastos, ingresos, comisiones, proyecciones, transacciones | Gastos reales y exportación; **no hay cobros verificados ni conciliación bancaria** |
+| Equipo | Alta/invitación, roles, activar/desactivar | Consulta de colaboradores por clínica; **invitaciones y cambios de roles pendientes del diseño de identidad Apple/Google** |
+| Reportes | Periodos y estadísticas de médicos | API y vista móvil con periodos, métricas y CSV; revisión de permisos y exactitud pendiente en dispositivo |
+| Configuración | Datos profesionales, recetas, horarios, WhatsApp, imagen, mapa, galería, teleconsulta, cobros | Pantallas nativas expuestas; campos relevantes persistidos. **Integraciones WhatsApp, galería, fotos, cobros y teleconsulta requieren implementación real** |
+| Suscripciones | Planes, cancelación y facturación legacy | RevenueCat/Test Store; **todavía sin reconciliar la facturación web ni producción** |
+
+### Criterio de salida obligatorio
+
+1. Restaurar conexión con Mac mini y recopilar build y pruebas visuales del iPhone 16 Pro Max.
+2. Ejecutar pruebas autenticadas de la nueva API con cuentas y clínicas sintéticas aisladas, sin datos reales; verificar aislamiento y rollback.
+3. Desplegar exclusivamente los cambios verificados de NERVE al servicio \`nerve-autonomous-staging\`, con copia previa y chequeo de salud; no tocar la web principal por accidente.
+4. Instalar **sobre** \`com.nervehealth.app\`, sin borrar la sesión, y recorrer físicamente todas las opciones, con captura de PDF y de cambios persistidos.
+5. Para verdadera paridad comercial, migrar los flujos web legacy de Supabase a la API PostgreSQL y resolver OAuth Google, WhatsApp Evolution, galería de archivos públicos, roles/invitaciones y cobros reales. Hasta entonces no anunciar 100% de equivalencia ni producción clínica.
+
