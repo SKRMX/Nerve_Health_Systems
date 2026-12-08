@@ -14,4 +14,12 @@ CREATE TABLE IF NOT EXISTS nerve.reminder_dispatches (
 );
 CREATE INDEX IF NOT EXISTS idx_nerve_reminders_schedule
   ON public.appointments(start_time) WHERE reminder_consent = true;
+-- The dedicated API user needs only the reminder ledger read/write privileges.
+DO $migration$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nerve_autonomous_app') THEN
+    GRANT SELECT, INSERT, UPDATE ON TABLE nerve.reminder_dispatches TO nerve_autonomous_app;
+  END IF;
+END
+$migration$;
 COMMIT;
