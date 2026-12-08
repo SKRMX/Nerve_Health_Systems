@@ -17,6 +17,7 @@ export async function proxy(request: NextRequest) {
     pathname === "/autonomous-login" ||
     pathname === "/autonomous-register" ||
     pathname === "/autonomous-invite" ||
+    pathname === "/autonomous-account" ||
     (pathname === "/autonomous-dashboard" || pathname.startsWith("/autonomous-dashboard/")) ||
     pathname === "/autonomous-clinic" ||
     pathname.startsWith("/autonomous-doctor/") ||

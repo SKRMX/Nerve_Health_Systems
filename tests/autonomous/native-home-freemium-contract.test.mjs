@@ -35,3 +35,19 @@ test("No fake subscription expiration alarms threaten access to medical records"
   assert.doesNotMatch(notifications, /para continuar usando tus expedientes y agenda/);
   assert.match(notifications, /removePendingNotificationRequests/);
 });
+
+test("iOS account deletion is a verified API request, not only a mailto link", () => {
+  const profile=file("native-ios/NERVE/Views/Main/PerfilView.swift");
+  const api=file("native-ios/NERVE/Core/SupabaseManager.swift");
+  const server=file("src/app/api/nerve/account/deletion-request/route.ts");
+  const privacy=file("src/app/legal/privacidad/page.tsx");
+  const proxy=file("proxy.ts");
+  assert.match(profile,/submitAccountDeletionRequest\(\)/);
+  assert.match(profile,/SupabaseManager\.shared\.requestAccountDeletion\(\)/);
+  assert.doesNotMatch(profile,/mailto:soporte@nervehealthsystems\.com/);
+  assert.match(api,/path: "\/api\/nerve\/account\/deletion-request"/);
+  assert.match(server,/auth\.api\.getSession/);
+  assert.match(server,/SELECT pg_advisory_xact_lock/);
+  assert.match(privacy,/Eliminación de cuenta y conservación de expedientes/);
+  assert.match(proxy,/pathname === "\/autonomous-account"/);
+});

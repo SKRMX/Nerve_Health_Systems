@@ -52,6 +52,17 @@ export default function PrivacidadPage() {
           Para el ejercicio de cualquiera de los derechos ARCO, usted deberá enviar la solicitud respectiva a través de nuestro correo electrónico de contacto oficial: <strong>soporte@nervehealthsystems.com</strong>.
         </p>
       </section>
+      <section>
+        <h2>6. Eliminación de cuenta y conservación de expedientes</h2>
+        <p>
+          Los usuarios registrados pueden iniciar una solicitud de eliminación desde la aplicación móvil o desde
+          <a href="/autonomous-account"> Mi cuenta y privacidad</a> en el portal web. La solicitud se registra en NERVE
+          y requiere revisión de identidad y de las obligaciones legales sobre información sanitaria.
+          La solicitud no provoca la eliminación inmediata de expedientes médicos, citas o recetas. Cuando la ley
+          exija conservar registros clínicos, se respetarán esos plazos y se informará del tratamiento aplicable.
+          Para recibir seguimiento puede escribir a soporte@nervehealthsystems.com.
+        </p>
+      </section>
     </LegalLayout>
   );
 }

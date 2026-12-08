@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
   images: {
     unoptimized: true,
@@ -10,10 +10,10 @@ const nextConfig: NextConfig = {
   compress: true,
   reactStrictMode: true,
   async headers() {
-    return [{source:"/autonomous-invite",headers:[
+    return ["/autonomous-invite","/autonomous-account"].map(source=>({source,headers:[
       {key:"Referrer-Policy",value:"no-referrer"},
       {key:"Cache-Control",value:"private, no-store"},
-    ]}];
+    ]}));
   },
   async redirects() {
     return [

@@ -179,6 +179,16 @@ final class SupabaseManager {
         clearSession()
     }
 
+    // Start a verified deletion request on the server. This does NOT destroy
+    // patient records; health record retention needs human review.
+    func requestAccountDeletion() async throws {
+        _ = try await execute(
+            path: "/api/nerve/account/deletion-request",
+            method: "POST",
+            body: Data("{}".utf8)
+        )
+    }
+
     // Ask the server whether the authenticated user needs a private clinic.
     // Do NOT infer this from a failed profile GET or JSON decoding error.
     func needsClinicOnboarding() async throws -> Bool {

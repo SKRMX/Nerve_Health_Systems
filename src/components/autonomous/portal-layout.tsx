@@ -96,6 +96,10 @@ function Sidebar({ identity, onNavigate, signOut, pathname }: {
         <p className="mt-1 truncate text-xs text-slate-500">{identity.clinic.name}</p>
         <Link href={navURL("planes")} onClick={onNavigate} className="mt-3 block text-xs font-medium text-teal-200 hover:underline">Ver mi plan</Link>
       </div>
+      <Link href="/autonomous-account" onClick={onNavigate}
+        className="mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 hover:bg-white/[0.05] hover:text-white">
+        Mi cuenta y privacidad
+      </Link>
       <button type="button" onClick={() => void signOut()}
         className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 hover:bg-white/[0.05] hover:text-white">
         <LogOut size={18} /> Cerrar sesión

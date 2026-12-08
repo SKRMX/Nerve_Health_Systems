@@ -123,6 +123,9 @@ struct PerfilView: View {
     @State private var verifiedPlan: NervePlanAccess?
     @State private var showSignOutAlert = false
     @State private var showDeleteAccountAlert = false
+    @State private var showDeletionResultAlert = false
+    @State private var deletionRequestMessage = ""
+    @State private var isSubmittingDeletionRequest = false
     @State private var activeSheet: ActiveConfigSheet?
 
     enum ActiveConfigSheet: Identifiable {
@@ -262,19 +265,36 @@ struct PerfilView: View {
                 "Solicitar eliminación de cuenta",
                 isPresented: $showDeleteAccountAlert, titleVisibility: .visible
             ) {
-                Button("Contactar a soporte") {
-                    if let url = URL(string:
-                        "mailto:soporte@nervehealthsystems.com?subject=Solicitud%20de%20eliminacion%20de%20cuenta%20NERVE") {
-                        UIApplication.shared.open(url)
-                    }
+                Button("Enviar solicitud", role: .destructive) {
+                    submitAccountDeletionRequest()
                 }
                 Button("Cancelar", role: .cancel) {}
             } message: {
-                Text("Se abrirá tu correo para solicitar la eliminación. Esto no elimina automáticamente la cuenta ni los expedientes. La eliminación dentro de la app sigue pendiente de implementación.")
+                Text("NERVE registrará tu solicitud para revisión. No se borran automáticamente expedientes, recetas o citas que deban conservarse por ley.")
+            }
+            .alert("Solicitud de eliminación", isPresented: $showDeletionResultAlert) {
+                Button("Entendido", role: .cancel) {}
+            } message: {
+                Text(deletionRequestMessage)
             }
             .task(id: authVM.currentDoctor?.clinicId) {
                 verifiedPlan = try? await SupabaseManager.shared.verifiedPlanAccess()
             }
+        }
+    }
+
+    private func submitAccountDeletionRequest() {
+        guard !isSubmittingDeletionRequest else { return }
+        isSubmittingDeletionRequest = true
+        Task { @MainActor in
+            defer { isSubmittingDeletionRequest = false }
+            do {
+                try await SupabaseManager.shared.requestAccountDeletion()
+                deletionRequestMessage = "Tu solicitud quedó registrada en NERVE. Soporte revisará tu identidad y las obligaciones de conservación de los expedientes. No se borraron datos automáticamente."
+            } catch {
+                deletionRequestMessage = "No pudimos registrar la solicitud: \(error.localizedDescription). Puedes comunicarte con soporte@nervehealthsystems.com."
+            }
+            showDeletionResultAlert = true
         }
     }
 
