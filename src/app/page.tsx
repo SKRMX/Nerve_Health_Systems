@@ -8,13 +8,13 @@ import { NativeAppGuard } from "@/components/home/NativeAppGuard";
 export const metadata: Metadata = {
   title: "NERVE Health Systems — Software de Gestión Clínica en la Nube",
   description:
-    "Plataforma integral para la gestión de clínicas y consultorios médicos. Agenda inteligente, expedientes digitales, recetas electrónicas y administración de equipo. Prueba gratis 14 días.",
+    "Agenda médica, pacientes, historiales clínicos y recetas con un plan Inicio gratuito. Acceso con Google o Apple; funciones Premium opcionales.",
   keywords:
     "software médico, gestión clínica, expediente clínico electrónico, agenda médica, recetas digitales, SaaS salud, México",
   openGraph: {
     title: "NERVE Health Systems — Gestión Clínica de Alta Disponibilidad",
     description:
-      "Digitaliza tu práctica médica con la plataforma más moderna de México. Agenda, expedientes, recetas y reportes desde cualquier dispositivo.",
+      "Comienza gratis con tu agenda, pacientes, historial y recetas. Funciones Premium opcionales para tu consultorio o clínica.",
     type: "website",
     locale: "es_MX",
   },
@@ -115,22 +115,6 @@ function IconArrowRight({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
-function IconStar({ className = "w-5 h-5" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" stroke="none">
-      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-    </svg>
-  );
-}
-
-function IconQuote({ className = "w-8 h-8" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" opacity="0.15">
-      <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z" />
-    </svg>
-  );
-}
-
 function IconMapGallery({ className = "w-6 h-6" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -163,12 +147,12 @@ export default function LandingPage() {
     {
       icon: <IconPrescription className="w-7 h-7" />,
       title: "Recetas Electrónicas",
-      description: "Genera recetas profesionales en PDF con tu marca y cédula. Múltiples medicamentos, dosis personalizadas e impresión directa.",
+      description: "Crea recetas desde el expediente de cada paciente y conserva el seguimiento clínico en tu consultorio.",
     },
     {
       icon: <IconMapGallery className="w-7 h-7" />,
       title: "Perfil Público con Galería y Mapa",
-      description: "Página de reserva personalizada con galería de imágenes/flyers informativos y mapa interactivo en modo oscuro para tu consultorio.",
+      description: "Los planes Premium pueden incluir una página pública para solicitar citas, sin anticipos ni cobros por reserva.",
     },
     {
       icon: <IconTeam className="w-7 h-7" />,
@@ -178,130 +162,111 @@ export default function LandingPage() {
     {
       icon: <IconChart className="w-7 h-7" />,
       title: "Reportes y Métricas",
-      description: "Panel de productividad por doctor: citas completadas, tasa de cumplimiento, pacientes atendidos y tendencias mensuales.",
+      description: "Los planes de pago incorporan herramientas administrativas y reportes para seguimiento de la actividad clínica.",
     },
     {
       icon: <IconShield className="w-7 h-7" />,
-      title: "Seguridad de Grado Médico",
-      description: "Aislamiento de datos por clínica (multi-tenant). Políticas RLS en cada tabla. Cifrado en tránsito y en reposo con infraestructura Supabase.",
+      title: "Control de acceso por clínica",
+      description: "Separación de información entre consultorios, permisos por rol y conexión HTTPS a la infraestructura del servicio.",
     },
     {
       icon: <IconCloud className="w-7 h-7" />,
       title: "100% en la Nube",
-      description: "Sin instalaciones, sin servidores locales. Accede desde cualquier computadora o tablet con tu navegador. Backups automáticos diarios.",
+      description: "Accede desde el navegador sin instalaciones locales. La plataforma realiza respaldos programados de su base de datos.",
     },
     {
       icon: <IconMobile className="w-7 h-7" />,
       title: "Diseño Responsivo",
-      description: "Interfaz adaptada para escritorio y tablets. Opera tu agenda desde la sala de consulta o la recepción sin cambiar de herramienta.",
+      description: "Interfaz para escritorio y tabletas. Consulta tu agenda y la información de tu consultorio desde el navegador.",
     },
   ];
 
   const plans = [
     {
-      name: "Doctor Solo",
-      subtitle: "Consultorio independiente",
-      price: "149",
+      name: "Inicio",
+      subtitle: "Gratis para siempre",
+      price: "0",
       period: "/mes",
-      description: "Para el médico que gestiona su propia consulta de forma autónoma.",
+      description: "Empieza a usar NERVE sin tarjeta de crédito y sin fecha de vencimiento del plan gratuito.",
       features: [
-        "1 doctor + 1 recepcionista",
-        "Agenda inteligente completa",
-        "Expedientes clínicos ilimitados",
-        "Recetas electrónicas con PDF",
-        "Directorio de pacientes",
-        "Soporte por correo",
+        "Agenda interna de citas",
+        "Registro y seguimiento de pacientes",
+        "Historial y notas clínicas",
+        "Recetas básicas",
+        "Un profesional de salud",
+        "Sin pagos para continuar en Inicio",
       ],
-      cta: "Comenzar prueba gratis",
-      href: "/registro?plan=solo",
+      cta: "Crear cuenta gratis",
+      href: "https://app.nervehealthsystems.com/autonomous-login",
+      highlighted: true,
+      badge: "Gratis siempre",
+    },
+    {
+      name: "Profesional",
+      subtitle: "Funciones avanzadas para un médico",
+      price: "249",
+      period: "/mes",
+      description: "Plan Premium opcional. Su contratación se habilitará cuando termine la configuración de pagos.",
+      features: [
+        "Todo lo incluido en Inicio",
+        "Reservas públicas sin cobro por cita",
+        "Inventario y reportes avanzados",
+        "Recordatorios y videollamadas según disponibilidad",
+        "Precio anual previsto: $2,490 MXN",
+      ],
+      cta: "Comenzar con Inicio",
+      href: "https://app.nervehealthsystems.com/autonomous-login",
       highlighted: false,
+      badge: "",
     },
     {
       name: "Clínica",
-      subtitle: "Hasta 10 doctores",
-      price: "1,299",
+      subtitle: "Hasta 10 médicos activos",
+      price: "1,999",
       period: "/mes",
-      description: "Para clínicas con múltiples especialistas y personal administrativo.",
+      description: "Administración de equipos y funciones Premium, sujeto a la disponibilidad de suscripciones.",
       features: [
-        "Hasta 10 doctores incluidos",
-        "Recepcionistas ilimitadas",
-        "Agenda general con filtro por doctor",
-        "Panel de administración completo",
-        "Reportes de productividad",
-        "Gestión de equipo y roles",
-        "Expedientes y recetas ilimitados",
-        "Soporte prioritario",
+        "Hasta 10 médicos activos",
+        "Invitaciones a médicos y recepción",
+        "Administración de roles y permisos",
+        "Dashboard y reportes consolidados",
+        "Precio anual previsto: $19,990 MXN",
       ],
-      cta: "Comenzar prueba gratis",
-      href: "/registro?plan=clinica",
-      highlighted: true,
-      badge: "Más popular",
-    },
-    {
-      name: "Enterprise",
-      subtitle: "Hecho a tu medida",
-      price: "Personalizado",
-      period: "",
-      description: "Para redes de clínicas o instituciones con más de 10 especialistas.",
-      features: [
-        "Doctores ilimitados (~$550/doctor)",
-        "Configuración de tamaño flexible",
-        "Onboarding dedicado",
-        "SLA garantizado",
-        "Integraciones personalizadas",
-        "Gestor de cuenta asignado",
-      ],
-      cta: "Contactar ventas",
-      href: "mailto:soporte@nervesystems.mx?subject=Plan%20Enterprise%20NERVE",
+      cta: "Registrar mi consultorio gratis",
+      href: "https://app.nervehealthsystems.com/autonomous-login",
       highlighted: false,
-    },
-  ];
-
-  const testimonials = [
-    {
-      name: "Dra. Laura M.",
-      role: "Especialista en Dermatología",
-      quote: "NERVE transformó mi consulta. Antes usaba hojas de Excel para todo. Ahora mis recetas salen profesionales y mis pacientes notan la diferencia.",
-      rating: 5,
-    },
-    {
-      name: "Dr. Roberto S.",
-      role: "Director de Clínica Privada",
-      quote: "Con el panel de reportes puedo ver la productividad de cada doctor en tiempo real. Ya no necesito pedir informes manuales a fin de mes.",
-      rating: 5,
-    },
-    {
-      name: "Lic. María G.",
-      role: "Administradora de Servicios de Salud",
-      quote: "La agenda general me permite coordinar las citas de diversos especialistas desde un solo panel. La recepción es mucho más eficiente.",
-      rating: 5,
+      badge: "",
     },
   ];
 
   const faqs = [
     {
-      q: "¿Necesito instalar algo en mi computadora?",
-      a: "No. NERVE funciona 100% en tu navegador web. Solo necesitas conexión a internet. Compatible con Chrome, Safari, Firefox y Edge.",
+      q: "¿NERVE tiene un plan gratuito permanente?",
+      a: "Sí. Inicio permite gestionar agenda interna, pacientes, historial clínico y recetas básicas sin tarjeta ni fecha de vencimiento.",
     },
     {
-      q: "¿Mis datos están seguros?",
-      a: "Sí. Cada clínica tiene sus datos completamente aislados con Row-Level Security (RLS). La infraestructura corre sobre Supabase con cifrado AES-256 en reposo y TLS 1.3 en tránsito.",
+      q: "¿Cómo creo mi cuenta?",
+      a: "Pulsa Crear cuenta gratis y continúa con Google o Apple. Al entrar se prepara tu consultorio; después puedes completar tus datos profesionales desde Perfil.",
     },
     {
-      q: "¿Qué pasa después de los 14 días de prueba?",
-      a: "Si decides continuar, se activará el cobro mensual con el plan que elegiste. Si no, tu cuenta se pausará sin perder datos — podrás reactivarla cuando quieras.",
+      q: "¿Debo contratar Profesional o Clínica para registrarme?",
+      a: "No. Los planes Premium son opcionales; crear una cuenta no genera cargos ni comienza una prueba que después se convierta en pago.",
     },
     {
-      q: "¿Puedo cambiar de plan después?",
-      a: "Sí. Puedes escalar de Doctor Solo a Clínica o a Enterprise en cualquier momento desde tu panel de configuración. El cambio se prorratea.",
+      q: "¿Puedo continuar en el plan gratuito?",
+      a: "Sí. Las funciones de Inicio permanecen accesibles. Si más adelante contratas Premium, sus herramientas se activarán cuando se confirme una suscripción vigente.",
     },
     {
-      q: "¿Qué métodos de pago aceptan?",
-      a: "Aceptamos tarjeta de crédito, débito y otros métodos a través de Mercado Pago. El cobro es recurrente y puedes cancelar cuando quieras.",
+      q: "¿Cuántos médicos permite Clínica?",
+      a: "El plan Clínica está diseñado para administrar hasta 10 médicos activos, además de roles de recepción y administración.",
     },
     {
-      q: "¿Cuántos pacientes puedo registrar?",
-      a: "Ilimitados. Todos los planes incluyen pacientes, expedientes y recetas sin tope. Solo se limita la cantidad de doctores según tu plan.",
+      q: "¿Las reservas públicas cobran al paciente?",
+      a: "No se cobra una reserva mediante NERVE. La página pública para solicitar citas es una característica de los planes Premium.",
+    },
+    {
+      q: "¿Necesito instalar un programa?",
+      a: "Puedes utilizar el portal web desde un navegador compatible. La disponibilidad de la app iOS depende del proceso de aprobación de Apple.",
     },
   ];
 
@@ -320,23 +285,8 @@ export default function LandingPage() {
             "description": "Software de gestión clínica, agenda inteligente y expediente clínico electrónico para médicos en México.",
             "offers": {
               "@type": "Offer",
-              "price": "149",
-              "priceCurrency": "MXN",
-              "priceSpecification": {
-                "@type": "UnitPriceSpecification",
-                "price": "149",
-                "priceCurrency": "MXN",
-                "referenceQuantity": {
-                  "@type": "QuantitativeValue",
-                  "value": "1",
-                  "unitCode": "MON"
-                }
-              }
-            },
-            "aggregateRating": {
-              "@type": "AggregateRating",
-              "ratingValue": "4.9",
-              "ratingCount": "150"
+              "price": "0",
+              "priceCurrency": "MXN"
             }
           })
         }}
@@ -359,22 +309,22 @@ export default function LandingPage() {
           <div className="hidden md:flex items-center gap-8 text-sm text-slate-400">
             <a href="#funciones" className="hover:text-white transition-colors">Funciones</a>
             <a href="#precios" className="hover:text-white transition-colors">Precios</a>
-            <a href="#testimonios" className="hover:text-white transition-colors">Testimonios</a>
+            <a href="#como-funciona" className="hover:text-white transition-colors">Cómo funciona</a>
             <a href="#faq" className="hover:text-white transition-colors">FAQ</a>
           </div>
 
           <div className="flex items-center gap-3">
             <Link
-              href="/login"
+              href="https://app.nervehealthsystems.com/autonomous-login"
               className="hidden sm:inline-flex text-sm text-slate-300 hover:text-white px-4 py-2 rounded-lg transition-colors"
             >
               Iniciar Sesión
             </Link>
             <Link
-              href="/registro"
+              href="https://app.nervehealthsystems.com/autonomous-login"
               className="text-sm font-medium bg-teal-600 hover:bg-teal-500 text-white px-5 py-2.5 rounded-xl transition-all shadow-[0_0_20px_-5px_rgba(13,148,136,0.5)] hover:shadow-[0_0_25px_-3px_rgba(13,148,136,0.6)]"
             >
-              Prueba gratis
+              Crear cuenta gratis
             </Link>
           </div>
         </div>
@@ -393,7 +343,7 @@ export default function LandingPage() {
           {/* Trust badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-teal-500/[0.08] border border-teal-500/20 text-teal-400 text-xs font-medium mb-8 tracking-wide">
             <span className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-pulse" />
-            PRUEBA GRATUITA DE 14 DÍAS — SIN TARJETA DE CRÉDITO
+            PLAN INICIO GRATUITO PARA SIEMPRE — SIN TARJETA
           </div>
 
           <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.08] text-white">
@@ -405,15 +355,15 @@ export default function LandingPage() {
           </h1>
 
           <p className="mt-6 text-lg md:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
-            Tu clínica merece tecnología de primer nivel. Optimiza la atención de tus pacientes y elimina el papeleo con la plataforma más rápida para médicos en México.
+            Tu consultorio merece herramientas claras y accesibles. Organiza citas, pacientes, historiales y recetas con un plan básico gratuito.
           </p>
 
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              href="/registro"
+              href="https://app.nervehealthsystems.com/autonomous-login"
               className="inline-flex items-center gap-2 bg-teal-600 hover:bg-teal-500 text-white font-medium px-8 py-3.5 rounded-xl text-base transition-all shadow-[0_0_30px_-8px_rgba(13,148,136,0.5)] hover:shadow-[0_0_40px_-5px_rgba(13,148,136,0.6)] hover:-translate-y-0.5"
             >
-              Comenzar prueba gratuita
+              Crear cuenta gratis
               <IconArrowRight className="w-4 h-4" />
             </Link>
             <a
@@ -426,7 +376,7 @@ export default function LandingPage() {
 
           {/* Social Proof (Updated) */}
           <div className="mt-8 text-sm font-medium text-slate-400">
-            Únete a <span className="text-white">+150 doctores</span> que ya digitalizaron su consulta.
+            Abre tu cuenta con Google o Apple y comienza desde el plan <span className="text-white">Inicio gratis</span>.
           </div>
 
           {/* Trust badges */}
@@ -438,12 +388,12 @@ export default function LandingPage() {
             <div className="h-4 w-px bg-slate-800 hidden sm:block" />
             <div className="flex items-center gap-1.5 text-sm text-slate-500">
               <IconCloud className="w-4 h-4 text-teal-500/60" />
-              <span>99.9% uptime</span>
+              <span>Agenda, pacientes y recetas</span>
             </div>
             <div className="h-4 w-px bg-slate-800 hidden sm:block" />
             <div className="flex items-center gap-1.5 text-sm text-slate-500">
               <IconCalendar className="w-4 h-4 text-teal-500/60" />
-              <span>14 días gratis</span>
+              <span>Inicio gratis siempre</span>
             </div>
           </div>
         </div>
@@ -496,16 +446,16 @@ export default function LandingPage() {
               </h3>
               <ul className="space-y-4">
                 <li className="flex items-start gap-3 text-slate-300">
-                  <IconCheck className="w-5 h-5 text-teal-400 shrink-0" /> Acceso instantáneo a cualquier nombre, diagnóstico o historial en un segundo.
+                  <IconCheck className="w-5 h-5 text-teal-400 shrink-0" /> Consulta de pacientes, expedientes y notas desde un mismo espacio.
                 </li>
                 <li className="flex items-start gap-3 text-slate-300">
                   <IconCheck className="w-5 h-5 text-teal-400 shrink-0" /> Agenda inteligente compartida en tiempo real con tu recepción.
                 </li>
                 <li className="flex items-start gap-3 text-slate-300">
-                  <IconCheck className="w-5 h-5 text-teal-400 shrink-0" /> Cifrado de grado médico con respaldos diarios y automáticos.
+                  <IconCheck className="w-5 h-5 text-teal-400 shrink-0" /> Acceso por roles, comunicaciones cifradas y respaldos programados.
                 </li>
                 <li className="flex items-start gap-3 text-slate-300">
-                  <IconCheck className="w-5 h-5 text-teal-400 shrink-0" /> Recetas hermosas en PDF enviadas directamente al WhatsApp del paciente.
+                  <IconCheck className="w-5 h-5 text-teal-400 shrink-0" /> Recetas y seguimiento asociados a cada expediente clínico.
                 </li>
               </ul>
             </div>
@@ -548,20 +498,20 @@ export default function LandingPage() {
       {/* ================================================================
           HOW IT WORKS
           ================================================================ */}
-      <section className="py-24 md:py-32 border-t border-white/[0.03] bg-gradient-to-b from-transparent via-teal-950/[0.03] to-transparent">
+      <section id="como-funciona" className="py-24 md:py-32 border-t border-white/[0.03] bg-gradient-to-b from-transparent via-teal-950/[0.03] to-transparent">
         <div className="max-w-5xl mx-auto px-6">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <p className="text-teal-400 text-sm font-semibold tracking-widest uppercase mb-3">Cómo funciona</p>
             <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
-              Activo en menos de 5 minutos
+              Comienza en pocos pasos
             </h2>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
             {[
-              { step: "01", title: "Crea tu cuenta", desc: "Elige tu plan, completa tus datos y los de tu clínica. Sin instalaciones ni configuraciones complicadas." },
-              { step: "02", title: "Configura tu equipo", desc: "Invita a tus doctores y recepcionistas. Asigna roles y permisos en segundos desde tu panel de administración." },
-              { step: "03", title: "Comienza a operar", desc: "Agenda citas, escribe notas clínicas y genera recetas desde el primer día. Tu clínica electrónica está lista." },
+              { step: "01", title: "Accede con Google o Apple", desc: "Entra con tu cuenta y comienza desde Inicio gratis. No necesitas contraseña nueva ni tarjeta de crédito." },
+              { step: "02", title: "Prepara tu consultorio", desc: "Completa tus datos profesionales desde Perfil y configura la agenda. El plan Clínica permite administrar colaboradores." },
+              { step: "03", title: "Utiliza las herramientas gratuitas", desc: "Organiza pacientes, citas, expedientes y recetas. Premium es opcional y se contrata por separado." },
             ].map((s, i) => (
               <div key={i} className="text-center">
                 <div className="w-14 h-14 rounded-2xl bg-teal-500/[0.08] border border-teal-500/10 flex items-center justify-center mx-auto mb-5">
@@ -583,7 +533,7 @@ export default function LandingPage() {
           <div className="text-center max-w-2xl mx-auto mb-16">
             <p className="text-teal-400 text-sm font-semibold tracking-widest uppercase mb-3">Conoce el producto</p>
             <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
-              Una plataforma médica diseñada para la velocidad de tu consulta
+              Una plataforma médica pensada para organizar tu consulta
             </h2>
           </div>
 
@@ -602,7 +552,7 @@ export default function LandingPage() {
               Planes flexibles para software de gestión médica
             </h2>
             <p className="mt-4 text-slate-400 text-lg">
-              Comienza con 14 días gratuitos. Sin compromisos, sin tarjeta de crédito.
+              Inicio es gratuito para siempre. Los precios Premium son de referencia y su contratación se habilitará próximamente.
             </p>
           </div>
 
@@ -660,42 +610,23 @@ export default function LandingPage() {
           </div>
 
           <p className="text-center text-xs text-slate-600 mt-8">
-            Todos los precios son en pesos mexicanos (MXN) e incluyen IVA. Facturación mensual.
+            Precios de referencia para México (MXN). Los importes e impuestos finales se mostrarán antes de contratar Premium. El registro gratuito nunca activa un cobro.
           </p>
         </div>
       </section>
 
       {/* ================================================================
-          TESTIMONIALS
+          EARLY ACCESS: No invented customer testimonials
           ================================================================ */}
-      <section id="testimonios" className="py-24 md:py-32 border-t border-white/[0.03] bg-gradient-to-b from-transparent via-blue-950/[0.04] to-transparent">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <p className="text-teal-400 text-sm font-semibold tracking-widest uppercase mb-3">Testimonios</p>
-            <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
-              Profesionales que confían en NERVE
-            </h2>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((t, i) => (
-              <div key={i} className="bg-slate-950/50 border border-slate-800/50 rounded-2xl p-8 relative">
-                <IconQuote className="absolute top-6 right-6 w-10 h-10 text-teal-400" />
-                <div className="flex gap-0.5 mb-4">
-                  {Array.from({ length: t.rating }).map((_, j) => (
-                    <IconStar key={j} className="w-4 h-4 text-amber-400" />
-                  ))}
-                </div>
-                <p className="text-slate-300 text-sm leading-relaxed mb-6 italic">
-                  &ldquo;{t.quote}&rdquo;
-                </p>
-                <div>
-                  <p className="text-sm font-semibold text-white">{t.name}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{t.role}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+      <section className="py-20 border-t border-white/[0.03] bg-gradient-to-b from-transparent via-blue-950/[0.04] to-transparent">
+        <div className="max-w-3xl mx-auto px-6 text-center">
+          <p className="text-teal-400 text-sm font-semibold tracking-widest uppercase mb-3">Empieza a tu ritmo</p>
+          <h2 className="text-3xl md:text-4xl font-bold text-white mb-5">
+            Tu consultorio primero. Premium cuando lo necesites.
+          </h2>
+          <p className="text-slate-400 text-lg">
+            Accede gratis a las funciones esenciales. Explora las herramientas de administración y decide después si necesitas un plan avanzado.
+          </p>
         </div>
       </section>
 
@@ -740,15 +671,14 @@ export default function LandingPage() {
             <span className="bg-gradient-to-r from-teal-400 to-cyan-400 bg-clip-text text-transparent">hoy</span>
           </h2>
           <p className="mt-4 text-slate-400 text-lg max-w-xl mx-auto">
-            Únete a los profesionales de la salud que ya gestionan su práctica con NERVE.
-            14 días gratis, sin compromiso.
+            Crea tu cuenta con Google o Apple, organiza tu consultorio y conserva las funciones básicas gratuitas.
           </p>
           <div className="mt-8">
             <Link
-              href="/registro"
+              href="https://app.nervehealthsystems.com/autonomous-login"
               className="inline-flex items-center gap-2 bg-teal-600 hover:bg-teal-500 text-white font-medium px-8 py-3.5 rounded-xl text-base transition-all shadow-[0_0_30px_-8px_rgba(13,148,136,0.5)] hover:shadow-[0_0_40px_-5px_rgba(13,148,136,0.6)] hover:-translate-y-0.5"
             >
-              Comenzar prueba gratuita
+              Crear cuenta gratis
               <IconArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -775,10 +705,10 @@ export default function LandingPage() {
         <div className="border-b border-white/[0.02] bg-slate-900/10">
           <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-sm text-teal-400 font-medium tracking-wide">
-              Misión Crítica. Cero Fallos.
+              NERVE Health Systems
             </p>
             <p className="text-sm text-slate-400 flex items-center gap-2">
-              <IconShield className="w-4 h-4" /> Plataforma de gestión clínica de alta disponibilidad (SLA 99.9%).
+              <IconShield className="w-4 h-4" /> Gestión clínica web con respaldo programado y acceso protegido.
             </p>
           </div>
         </div>
