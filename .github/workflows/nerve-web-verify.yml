@@ -31,6 +31,7 @@ jobs:
       - name: Verify isolated policies and UI contracts
         run: |
           node --test \
+            tests/autonomous/native-appstore-bundle-contract.test.mjs \
             tests/autonomous/native-auth-origin-contract.test.mjs \
             tests/autonomous/native-home-freemium-contract.test.mjs \
             tests/autonomous/native-settings-parity-contract.test.mjs \
