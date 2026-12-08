@@ -84,3 +84,5 @@ test("all autonomous clinical routes bypass legacy Supabase middleware",()=>{
   assert.ok(middleware.indexOf('pathname.startsWith("/autonomous-dashboard/")') <
     middleware.indexOf("return await updateSession(request)"));
 });
+
+import "./guided-onboarding-contract.test.mjs";

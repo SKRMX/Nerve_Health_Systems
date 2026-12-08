@@ -5,7 +5,7 @@ import {
   Save, ExternalLink, CalendarDays, Globe, Settings2, Clock, CheckCircle2,
   Copy, Info, UserRound, BriefcaseMedical, MapPin,
 } from "lucide-react";
-import { SectionHeader, ErrorNotice, EmptyState, usePortal } from "./portal-layout";
+import { SectionHeader, ErrorNotice, EmptyState, usePortal, PremiumExplainer } from "./portal-layout";
 import {
   api, bodyJson, inputClass, labelClass, cardClass, primaryButton,
   secondaryButton, type DoctorProfile,
@@ -47,14 +47,18 @@ export function ConfigurationPage() {
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
   const [success,setSuccess]=useState("");
+  const [premiumPreview,setPremiumPreview]=useState<string|null>(null);
   const admin=identity.profile.role==="admin";
   useEffect(()=>{
-    if(identity.profile.role==="receptionist"){setLoading(false);return;}
+    if(identity.profile.role==="receptionist"){
+      void Promise.resolve().then(()=>setLoading(false));
+      return;
+    }
     api<DoctorProfile>("/api/nerve/doctor/profile").then(profile=>{
       setInitial(profile);setForm(makeForm(profile));
     }).catch(e=>setError(e instanceof Error?e.message:"No se pudo cargar la configuración"))
       .finally(()=>setLoading(false));
-  },[]);
+  },[identity.profile.role]);
   async function save(e:FormEvent) {
     e.preventDefault();
     if(!form) return;
@@ -159,6 +163,8 @@ export function ConfigurationPage() {
                 value={form.slug} onChange={e=>setForm({...form,slug:e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"")})}/>
             </div>
           </label>
+          {!allowed("public.booking")&&<button type="button" onClick={()=>setPremiumPreview("public.booking")} className="mt-4 rounded-xl border border-teal-500/25 bg-teal-500/10 px-4 py-3 text-left text-sm text-teal-200 hover:bg-teal-500/20">🔒 Descubre cómo funcionan las reservas públicas Premium</button>}
+          <div className="mt-3 flex flex-wrap gap-2">{([ ["video.consultation","Videoconsultas"], ["reminders.automated","Recordatorios automáticos"] ] as const).filter(([feature])=>!allowed(feature)).map(([feature,label])=><button key={feature} type="button" onClick={()=>setPremiumPreview(feature)} className="rounded-xl border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/10">🔒 {label}</button>)}</div>
           <label className="mt-5 flex items-center gap-3 text-sm font-medium text-slate-300">
             <input type="checkbox" className="h-4 w-4 accent-teal-500" checked={form.booking_enabled && allowed("public.booking")} disabled={!allowed("public.booking")}
               onChange={e=>setForm({...form,booking_enabled:e.target.checked})}/>
@@ -176,6 +182,7 @@ export function ConfigurationPage() {
             Las reservas públicas requieren plan Premium. Tus pacientes podrán reservar gratuitamente con correo y teléfono, hasta dos reservas por día. No se cobran anticipos ni comisiones por reservar.
           </p>
         </section>
+        {premiumPreview&&<PremiumExplainer feature={premiumPreview} close={()=>setPremiumPreview(null)}/>}
         <div className="sticky bottom-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-teal-500/20 bg-[#091725]/95 p-4 shadow-xl backdrop-blur-xl">
           <span className="text-xs text-slate-400">Los cambios se guardan cuando pulsas el botón.</span>
           <button type="submit" disabled={saving} className={primaryButton}><Save size={17}/>{saving?"Guardando…":"Guardar configuración"}</button>

@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import {
   LayoutDashboard, CalendarDays, UsersRound, ClipboardList, FileText, Boxes,
   Wallet, ChartNoAxesCombined, Settings2, ShieldCheck, LogOut, Menu, X,
-  ChevronRight, LockKeyhole, Stethoscope, ArrowUpRight, BadgeCheck,
+  ChevronRight, LockKeyhole, Stethoscope, ArrowUpRight, BadgeCheck, BookOpen, Sparkles,
 } from "lucide-react";
 import { authClient } from "@/lib/autonomous/auth-client";
 import { type Identity } from "./portal-api";
@@ -38,6 +38,58 @@ export function usePortal() {
 }
 
 type MenuItem = { path: string; label: string; icon: typeof LayoutDashboard; feature?: string };
+const tourSteps = [
+  { title: "Bienvenido a tu consultorio", section: "", text: "Tu cuenta Inicio es gratuita. Empezaremos por las tareas diarias, sin pedir tarjeta ni activar servicios de pago.", cta: "Ver mi panel" },
+  { title: "Organiza la agenda", section: "agenda", text: "Programa una cita, elige fecha y asigna un paciente. El calendario interno está incluido en Inicio.", cta: "Ir a Agenda" },
+  { title: "Registra a tus pacientes", section: "pacientes", text: "Crea el perfil de un paciente y vuelve cuando quieras para consultar su información.", cta: "Ir a Pacientes" },
+  { title: "Documenta cada consulta", section: "expedientes", text: "Desde Expedientes registra notas clínicas y consulta los antecedentes de tus pacientes.", cta: "Ir a Expedientes" },
+  { title: "Prepara recetas", section: "recetas", text: "Crea recetas básicas asociadas a tus pacientes, desde su expediente.", cta: "Ir a Recetas" },
+  { title: "Personaliza el consultorio", section: "configuracion", text: "Completa los datos profesionales y horarios. La página pública, recordatorios y videollamadas se habilitan solo con el plan adecuado y cuando el servicio esté disponible.", cta: "Abrir Configuración" },
+] as const;
+const premiumCopy: Record<string, { title: string; text: string; plan: string }> = {
+  "inventory.read": { title: "Inventario", text: "Registra existencias y movimientos de insumos sin perder el control de tu consultorio.", plan: "Profesional o Clínica" },
+  "finance.advanced": { title: "Finanzas", text: "Consulta gastos y movimientos del consultorio en un solo lugar.", plan: "Profesional o Clínica" },
+  "reports.advanced": { title: "Reportes", text: "Revisa actividad, estadísticas y productividad de la consulta.", plan: "Profesional o Clínica" },
+  "public.booking": { title: "Reservas públicas", text: "Permite que tus pacientes soliciten citas mediante tu enlace, sin cobro por reserva.", plan: "Profesional o Clínica" },
+  "video.consultation": { title: "Videoconsultas", text: "Habilita consultas a distancia solo cuando la infraestructura de videollamadas esté disponible.", plan: "Profesional o Clínica" },
+  "reminders.automated": { title: "Recordatorios automáticos", text: "Automatiza avisos de citas solo cuando el servicio de notificaciones esté conectado y validado.", plan: "Profesional o Clínica" },
+  "clinic.dashboard": { title: "Administración de clínica", text: "Coordina equipos, permisos y reportes de hasta diez médicos activos.", plan: "Clínica" },
+};
+export function PremiumExplainer({ feature, close }: { feature: string; close: () => void }) {
+  const data = premiumCopy[feature] ?? { title: "Función avanzada", text: "Esta herramienta no está incluida en tu acceso actual.", plan: "Un plan superior" };
+  return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
+    <section role="dialog" aria-modal="true" aria-labelledby="premium-feature-title" className="w-full max-w-md rounded-3xl border border-teal-400/20 bg-[#101d30] p-7 shadow-2xl">
+      <div className="mb-4 flex items-center justify-between"><div className="rounded-xl bg-teal-500/10 p-3 text-teal-300"><LockKeyhole size={23}/></div>
+        <button type="button" aria-label="Cerrar explicación" onClick={close} className="rounded-xl p-2 text-slate-300 hover:bg-white/10"><X size={20}/></button></div>
+      <p className="text-xs font-semibold uppercase tracking-widest text-teal-300">Descubre Premium</p>
+      <h2 id="premium-feature-title" className="mt-2 text-2xl font-bold">{data.title}</h2>
+      <p className="mt-3 text-sm leading-relaxed text-slate-300">{data.text}</p>
+      <p className="mt-4 rounded-xl bg-white/5 p-3 text-sm"><strong>Disponible con:</strong> {data.plan}</p>
+      <p className="mt-3 text-xs leading-relaxed text-slate-400">La contratación desde la web todavía no está habilitada. No se realizará ningún cargo. Tus funciones gratuitas siguen disponibles.</p>
+      <div className="mt-6 flex flex-wrap gap-3"><Link href={navURL("planes")} onClick={close} className="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold hover:bg-teal-500">Comparar planes</Link>
+        <button type="button" onClick={close} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm text-slate-200">Seguir con Inicio</button></div>
+    </section>
+  </div>;
+}
+function GuidedTour({ step, onNext, onClose }: { step: number; onNext: (index: number) => void; onClose: () => void }) {
+  const item = tourSteps[step];
+  return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4">
+    <section aria-modal="true" role="dialog" aria-labelledby="nerve-tour-title" className="w-full max-w-lg rounded-3xl border border-teal-400/25 bg-[#101d30] p-7 shadow-2xl">
+      <div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-300"><Sparkles size={16}/> Guía de inicio</span><button type="button" aria-label="Cerrar guía" onClick={onClose} className="rounded-lg p-2 text-slate-300 hover:bg-white/10"><X size={19}/></button></div>
+      <div className="mt-5 flex gap-1.5" aria-label={`Paso ${step+1} de ${tourSteps.length}`}>{tourSteps.map((_,i)=><div key={i} className={"h-1.5 flex-1 rounded-full "+(i<=step?"bg-teal-400":"bg-slate-700")}/>)}</div>
+      <p className="mt-6 text-xs font-medium text-slate-400">Paso {step+1} de {tourSteps.length}</p>
+      <h2 id="nerve-tour-title" className="mt-2 text-2xl font-bold text-white">{item.title}</h2>
+      <p className="mt-3 text-sm leading-relaxed text-slate-300">{item.text}</p>
+      <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={onClose} className="text-sm text-slate-400 hover:text-white">Omitir guía</button>
+        <div className="flex gap-2">{step>0&&<button type="button" onClick={()=>onNext(step-1)} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm">Anterior</button>}
+        <button type="button" onClick={()=>{ if(step+1===tourSteps.length) { window.location.assign(navURL(item.section)); onClose(); } else { onNext(step+1); } }} className="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold hover:bg-teal-500">{step+1===tourSteps.length?"Terminar guía":"Continuar"} <ChevronRight size={15} className="inline"/></button></div>
+      </div>
+      <p className="mt-4 text-xs text-slate-500">Después podrás repetir esta guía desde el encabezado del panel.</p>
+    </section>
+  </div>;
+}
+
 const items: MenuItem[] = [
   { path: "", label: "Inicio", icon: LayoutDashboard },
   { path: "agenda", label: "Agenda", icon: CalendarDays },
@@ -51,8 +103,8 @@ const items: MenuItem[] = [
   { path: "planes", label: "Mi plan", icon: ShieldCheck },
 ];
 export const navURL = (path: string) => "/autonomous-dashboard" + (path ? "/" + path : "");
-function Sidebar({ identity, onNavigate, signOut, pathname }: {
-  identity: Identity; onNavigate: () => void; signOut: () => Promise<void>; pathname: string;
+function Sidebar({ identity, onNavigate, signOut, pathname, onPremium }: {
+  identity: Identity; onNavigate: () => void; signOut: () => Promise<void>; pathname: string; onPremium: (feature: string) => void;
 }) {
   const clinicAdmin = identity.plan.tier === "clinic" && identity.profile.role === "admin";
   return <div className="flex h-full min-h-0 flex-col">
@@ -72,7 +124,7 @@ function Sidebar({ identity, onNavigate, signOut, pathname }: {
         const active = pathname === href;
         const locked = item.feature ? !canUse(identity, item.feature) : false;
         const Icon = item.icon;
-        return <Link key={item.path} href={href} onClick={onNavigate}
+        return <Link key={item.path} href={href} onClick={e => { if (locked && item.feature) { e.preventDefault(); onPremium(item.feature); } else onNavigate(); }}
           aria-current={active ? "page" : undefined}
           className={"flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition " +
             (active ? "border border-teal-400/15 bg-teal-500/12 font-semibold text-teal-200" :
@@ -115,6 +167,24 @@ export function PortalLayout({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState("");
   const [mobile, setMobile] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [tourStep, setTourStep] = useState<number | null>(null);
+  const [premiumFeature, setPremiumFeature] = useState<string | null>(null);
+  useEffect(() => {
+    if (!identity?.user.id || identity.onboarding_required) return;
+    const key = "nerve-tour-v1:" + identity.user.id;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      try { if (!window.localStorage.getItem(key)) setTourStep(0); } catch { /* local storage disabled */ }
+    });
+    return () => { active = false; };
+  }, [identity?.user.id, identity?.onboarding_required]);
+  const closeTour = () => {
+    if (identity?.user.id) {
+      try { window.localStorage.setItem("nerve-tour-v1:" + identity.user.id, "completed"); } catch { /* optional */ }
+    }
+    setTourStep(null);
+  };
 
   async function refresh() {
     const response = await fetch("/api/nerve/me", { credentials: "include", cache: "no-store" });
@@ -160,7 +230,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
   return <Context.Provider value={value}>
     <div className="flex min-h-screen bg-[#060e19] text-white">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-white/[0.065] bg-[#091322] lg:block">
-        <Sidebar identity={identity} pathname={pathname} onNavigate={() => setMobile(false)} signOut={signOut} />
+        <Sidebar identity={identity} pathname={pathname} onNavigate={() => setMobile(false)} onPremium={setPremiumFeature} signOut={signOut} />
       </aside>
       {mobile && <div className="fixed inset-0 z-50 lg:hidden">
         <button type="button" className="absolute inset-0 bg-black/75" aria-label="Cerrar menú" onClick={() => setMobile(false)} />
@@ -168,7 +238,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
           <button type="button" onClick={() => setMobile(false)} aria-label="Cerrar" className="absolute right-3 top-4 z-10 p-2 text-slate-400">
             <X size={22}/>
           </button>
-          <Sidebar identity={identity} pathname={pathname} onNavigate={() => setMobile(false)} signOut={signOut} />
+          <Sidebar identity={identity} pathname={pathname} onNavigate={() => setMobile(false)} onPremium={setPremiumFeature} signOut={signOut} />
         </aside>
       </div>}
       <div className="min-w-0 flex-1">
@@ -182,6 +252,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="flex min-w-0 items-center gap-3">
+            <button type="button" onClick={() => setTourStep(0)} title="Repetir guía de inicio" className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-xs text-teal-200 hover:bg-teal-500/10"><BookOpen size={16}/><span className="hidden md:inline">Guía</span></button>
             <div className="hidden max-w-[240px] text-right sm:block">
               <p className="truncate text-sm font-semibold">{identity.profile.first_name} {identity.profile.last_name}</p>
               <p className="truncate text-[11px] text-slate-400">{identity.clinic.name}</p>
@@ -193,6 +264,8 @@ export function PortalLayout({ children }: { children: ReactNode }) {
         </header>
         <main className="mx-auto w-full max-w-[1500px] px-5 pb-20 pt-7 sm:px-8 sm:pt-9">{children}</main>
       </div>
+      {tourStep!==null&&<GuidedTour step={tourStep} onNext={setTourStep} onClose={closeTour}/>}
+      {premiumFeature&&<PremiumExplainer feature={premiumFeature} close={()=>setPremiumFeature(null)}/>}
     </div>
   </Context.Provider>;
 }
@@ -224,11 +297,13 @@ export function EmptyState({ title, description, children }: {
 }
 export function FeatureGate({ feature, children }: { feature: string; children: ReactNode }) {
   const { allowed } = usePortal();
+  const [showDetails,setShowDetails]=useState(false);
   if (allowed(feature)) return <>{children}</>;
   return <div className="mx-auto max-w-lg rounded-2xl border border-teal-500/20 bg-[#111d30] p-8 text-center">
     <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-500/10 text-teal-300"><LockKeyhole size={27}/></div>
     <h2 className="text-xl font-bold">Disponible en un plan superior</h2>
     <p className="mt-3 text-sm leading-relaxed text-slate-400">Esta función necesita una suscripción vigente y un rol con permiso. Tus pacientes y expedientes permanecen disponibles en NERVE Inicio.</p>
-    <Link href={navURL("planes")} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold hover:bg-teal-500">Consultar planes <ChevronRight size={16}/></Link>
+    <button type="button" onClick={()=>setShowDetails(true)} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold hover:bg-teal-500">Descubrir esta función <ChevronRight size={16}/></button>
+    {showDetails&&<PremiumExplainer feature={feature} close={()=>setShowDetails(false)}/>}
   </div>;
 }
