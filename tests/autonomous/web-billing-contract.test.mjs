@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+const bill=readFileSync("src/components/autonomous/web-checkout.tsx","utf8");
+const plan=readFileSync("src/components/autonomous/administration.tsx","utf8");
+test("web billing requires explicit production flag and a configured public API key",()=>{
+  assert.match(bill,/NEXT_PUBLIC_NERVE_WEB_BILLING_ENABLED === "true"/);
+  assert.match(bill,/configuredKey.length > 12/);
+  assert.match(bill,/if \(!paymentEnabled\)/);
+  assert.match(bill,/identity.profile.role !== "admin"/);
+});
+test("web purchase uses verified user id and native shared offering/entitlements",()=>{
+  assert.match(bill,/appUserId: userId/);
+  assert.match(bill,/getOfferings\(\{ currency: "MXN" \}\)/);
+  assert.match(bill,/sdk.purchase\(\{ rcPackage: selected, customerEmail: identity.user.email \}\)/);
+  assert.match(bill,/await refresh\(\)/);
+  for(const key of ["$rc_custom_nerve_solo_monthly","$rc_custom_nerve_solo_annual","$rc_custom_nerve_clinic_monthly","$rc_custom_nerve_clinic_annual"])assert.ok(bill.includes(key));
+});
+test("paywall shows annual and monthly cycles without enabling checkout prematurely",()=>{
+  assert.match(plan,/const \[period,setPeriod\]=useState<WebPeriod>\("monthly"\)/);
+  assert.match(plan,/NerveWebCheckout tier=/);
+  assert.match(plan,/\$249 MXN\/mes/);
+  assert.match(plan,/\$19,990 MXN\/año/);
+});

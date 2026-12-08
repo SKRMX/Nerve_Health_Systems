@@ -6,6 +6,7 @@ import {
   ShieldCheck, CheckCircle2, LockKeyhole, ArrowRight, UsersRound, CalendarDays, Info,
 } from "lucide-react";
 import { SectionHeader, FeatureGate, EmptyState, ErrorNotice, navURL, usePortal } from "./portal-layout";
+import { NerveWebCheckout, type WebPeriod } from "./web-checkout";
 import {
   api, bodyJson, inputClass, labelClass, cardClass, primaryButton, secondaryButton,
   mxn, prettyDate, type Inventory, type Expense, type Report,
@@ -27,7 +28,7 @@ export function InventoryPage() {
   const [buy,setBuy]=useState("0");
   const [sell,setSell]=useState("0");
   async function refresh() { setItems(await api<Inventory[]>("/api/nerve/inventory")); }
-  useEffect(()=>{refresh().catch(e=>setError(e instanceof Error?e.message:"Error al cargar inventario")).finally(()=>setLoading(false));},[]);
+  useEffect(()=>{void Promise.resolve().then(()=>refresh()).catch(e=>setError(e instanceof Error?e.message:"Error al cargar inventario")).finally(()=>setLoading(false));},[]);
   const save=async(e:FormEvent)=>{
     e.preventDefault();setSaving(true);setError("");setSuccess("");
     try {
@@ -113,7 +114,7 @@ export function FinancePage() {
   const [amount,setAmount]=useState("");
   const [date,setDate]=useState(()=>new Date().toISOString().slice(0,10));
   async function refresh(){setExpenses(await api<Expense[]>("/api/nerve/expenses"));}
-  useEffect(()=>{refresh().catch(e=>setError(e instanceof Error?e.message:"Error al cargar finanzas")).finally(()=>setLoading(false));},[]);
+  useEffect(()=>{void Promise.resolve().then(()=>refresh()).catch(e=>setError(e instanceof Error?e.message:"Error al cargar finanzas")).finally(()=>setLoading(false));},[]);
   async function save(e:FormEvent){
     e.preventDefault();setSaving(true);setError("");setMessage("");
     try {
@@ -208,6 +209,7 @@ export function ReportsPage() {
 
 export function PlanPage() {
   const {identity}=usePortal();
+  const [period,setPeriod]=useState<WebPeriod>("monthly");
   const tiers=[
     {title:"NERVE Inicio",tier:"free",subtitle:"Esenciales para tu consulta",features:["Agenda y pacientes","Expedientes e historia clínica","Recetas básicas","Sin costes por cita interna"]},
     {title:"NERVE Profesional",tier:"professional",subtitle:"Herramientas para crecer",features:["Todo lo de Inicio","Página y reservas públicas gratuitas para pacientes","Videoconsulta y recordatorios cuando estén integrados","Inventario, archivos, finanzas y reportes"]},
@@ -221,22 +223,30 @@ export function PlanPage() {
       <div><p className="text-xs text-slate-400">Plan verificado actualmente</p><p className="mt-1 text-lg font-bold text-white">{identity.plan.name}</p></div>
       <span className="ml-auto inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1.5 text-xs font-semibold text-teal-200"><CheckCircle2 size={14}/> Verificado por NERVE</span>
     </div>
+    <div className="mb-5 flex items-center gap-3 text-sm">
+      <span className="text-slate-300">Facturación:</span>
+      <div className="inline-flex rounded-xl border border-white/10 bg-white/[0.035] p-1" role="group" aria-label="Periodicidad de suscripción">
+        <button type="button" aria-pressed={period==="monthly"} onClick={()=>setPeriod("monthly")} className={"rounded-lg px-3 py-2 "+(period==="monthly"?"bg-teal-600 text-white":"text-slate-300 hover:text-white")}>Mensual</button>
+        <button type="button" aria-pressed={period==="annual"} onClick={()=>setPeriod("annual")} className={"rounded-lg px-3 py-2 "+(period==="annual"?"bg-teal-600 text-white":"text-slate-300 hover:text-white")}>Anual</button>
+      </div>
+    </div>
     <div className="grid gap-4 lg:grid-cols-3">
       {tiers.map(t=><article key={t.tier} className={cardClass+" flex flex-col p-6 "+(identity.plan.tier===t.tier?"border-teal-500/30":"")}>
         <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-bold">{t.title}</h2><p className="mt-1 text-xs text-slate-400">{t.subtitle}</p></div>
           {identity.plan.tier===t.tier&&<CheckCircle2 size={20} className="text-teal-400"/>}</div>
-        <p className="mt-4 text-2xl font-bold">{t.tier==="free"?"Gratis":t.tier==="professional"?"$249 MXN/mes":"$1,999 MXN/mes"}</p>
-        <p className="mt-1 text-xs text-slate-400">{t.tier==="professional"?"O $2,490 MXN/año":t.tier==="clinic"?"O $19,990 MXN/año":"Sin tarjeta ni periodo de prueba"}</p>
+        <p className="mt-4 text-2xl font-bold">{t.tier==="free"?"Gratis":t.tier==="professional"?(period==="monthly"?"$249 MXN/mes":"$2,490 MXN/año"):(period==="monthly"?"$1,999 MXN/mes":"$19,990 MXN/año")}</p>
+        <p className="mt-1 text-xs text-slate-400">{t.tier==="professional"?(period==="monthly"?"O $2,490 MXN/año":"Equivale a $207.50 MXN al mes"):t.tier==="clinic"?(period==="monthly"?"O $19,990 MXN/año":"Equivale a $1,665.83 MXN al mes"):"Sin tarjeta ni periodo de prueba"}</p>
         <ul className="my-7 flex-1 space-y-3">{t.features.map(f=><li key={f} className="flex gap-2.5 text-sm text-slate-300">
           <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-teal-400"/>{f}</li>)}</ul>
-        <p className="text-xs leading-relaxed text-slate-500">
-          {identity.plan.tier===t.tier?"Tu plan actual.":"La contratación comercial en la web aún no está habilitada."}
-        </p>
+        {t.tier==="free"?
+          <p className="text-xs leading-relaxed text-slate-400">{identity.plan.tier==="free"?"Tu plan actual, sin tarjeta ni cargos.":"Las funciones gratuitas permanecen incluidas."}</p>:
+          <NerveWebCheckout tier={t.tier as "professional"|"clinic"} period={period}/>}
+        {identity.plan.tier===t.tier&&t.tier!=="free"&&<p className="mt-2 text-xs text-teal-200">Tu plan actual está verificado por el servidor.</p>}
       </article>)}
     </div>
     <div className="mt-6 rounded-xl border border-amber-500/15 bg-amber-500/[0.05] p-4 text-sm text-amber-200">
       <div className="flex gap-3"><Info size={20} className="shrink-0"/>
-        <p>Las suscripciones comerciales y pagos de consultas aún requieren integrar los productos de facturación. No se realizará ningún cargo por utilizar las funciones gratuitas de NERVE Inicio.</p>
+        <p>Los cuatro productos de suscripción web están configurados en RevenueCat. El cobro al público se habilitará únicamente después de probar la activación automática de los planes y el checkout. Las citas internas permanecen gratuitas.</p>
       </div>
     </div>
   </div>;
