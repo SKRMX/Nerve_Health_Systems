@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { usePortal } from "./portal-layout";
 import { primaryButton } from "./portal-api";
 
@@ -32,6 +33,8 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
   const { identity, refresh } = usePortal();
   const [config, setConfig] = useState<BillingConfig | null>(null);
   const [working, setWorking] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutSlow, setCheckoutSlow] = useState(false);
   const [message, setMessage] = useState("");
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [stage, setStage] = useState<CheckoutStage>("review");
@@ -51,7 +54,14 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
   }, [identity.profile.role, identity.user.id]);
 
   function closeDialog() {
-    if (working) return;
+    if (working) {
+      // The provider owns the active checkout session. Navigating away is the
+      // only reliable cancellation when a custom htmlTarget is used.
+      if (stage === "checkout" && window.confirm(
+        "¿Salir del formulario de pago? Si ya confirmaste una compra, revisa tu suscripción antes de intentarlo de nuevo."
+      )) window.location.reload();
+      return;
+    }
     setConfirmationOpen(false);
     setStage("review");
     setMessage("");
@@ -88,8 +98,25 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
       return;
     }
     setWorking(true);
-    setStage("checkout");
+    setCheckoutLoading(true);
+    setCheckoutSlow(false);
     setMessage("");
+    // The target MUST already be visible/mounted before RevenueCat starts.
+    // React rendering is asynchronous, so opening the dialog is done with
+    // flushSync from the user click BEFORE invoking purchase().
+    const observer = new MutationObserver(() => {
+      const rendered = htmlTarget.querySelector("iframe, input, button, form, [role='dialog']");
+      if (rendered || (htmlTarget.textContent?.trim().length ?? 0) > 40) {
+        setCheckoutLoading(false);
+        setCheckoutSlow(false);
+      }
+    });
+    observer.observe(htmlTarget, { childList: true, subtree: true });
+    const slowTimer = window.setTimeout(() => {
+      if (!htmlTarget.querySelector("iframe, input, button, form, [role='dialog']")) {
+        setCheckoutSlow(true);
+      }
+    }, 12000);
     try {
       const planRes = await fetch("/api/nerve/plan", {
         credentials: "include", cache: "no-store",
@@ -130,9 +157,11 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
         skipSuccessPage: true,
         termsAndConditionsUrl: "https://nervehealthsystems.com/legal/terminos",
         brandingAppearanceOverride: {
-          color_page_bg: "#081524",
-          color_product_info_bg: "#10283A",
-          color_form_bg: "#101F31",
+          // RevenueCat's hosted secure fields default to dark text; keep the
+          // provider's content area light for accessible contrast inside NERVE.
+          color_page_bg: "#F4FAF9",
+          color_product_info_bg: "#E6F5F2",
+          color_form_bg: "#FFFFFF",
           color_buttons_primary: "#008F82",
           color_buttons_primary_text: "#FFFFFF",
           color_accent: "#27CCB4",
@@ -167,8 +196,18 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
       setStage("review");
       setMessage(error instanceof Error ? error.message : "No se completó la compra.");
     } finally {
+      observer.disconnect();
+      window.clearTimeout(slowTimer);
+      setCheckoutLoading(false);
       setWorking(false);
     }
+  }
+
+  function openPayment() {
+    if (working) return;
+    // Guarantees the SDK receives a connected, visible HTML element.
+    flushSync(() => setStage("checkout"));
+    void purchase();
   }
 
   return <div className="space-y-3">
@@ -191,7 +230,7 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
           <p className="text-xs font-bold uppercase tracking-[0.15em] text-teal-300">
             {stage === "review" ? "Confirmar selección" : "NERVE · Pago seguro"}
           </p>
-          <button type="button" onClick={closeDialog} disabled={working}
+          <button type="button" onClick={closeDialog} disabled={working && stage !== "checkout"}
             aria-label="Cerrar contratación"
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 text-lg text-slate-300 transition hover:bg-white/10 disabled:opacity-40">×</button>
         </div>
@@ -221,7 +260,7 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
               className="min-h-11 flex-1 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-white/10">
               Volver
             </button>
-            <button type="button" onClick={() => void purchase()}
+            <button type="button" onClick={openPayment}
               disabled={working} className={primaryButton + " min-h-11 flex-[1.6]"}>
               Continuar al pago
             </button>
@@ -247,13 +286,18 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
               {message}
             </p>}
         </div>}
-        <div
-          ref={checkoutTargetRef}
-          aria-label="Formulario de pago seguro RevenueCat"
-          className={stage === "checkout"
-            ? "mt-4 min-h-[520px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#101f31] sm:min-h-[580px]"
-            : "hidden"}
-        />
+        {stage === "checkout" && <div className="relative mt-4 min-h-[520px] w-full overflow-hidden rounded-2xl border border-white/10 bg-white sm:min-h-[580px]">
+          {checkoutLoading && <div role="status" aria-live="polite"
+            className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#F4FAF9] text-center text-sm text-slate-700">
+            <span className="h-9 w-9 animate-spin rounded-full border-2 border-teal-500/20 border-t-teal-400" aria-hidden="true"/>
+            <span>Preparando el formulario de pago seguro…</span>
+            {checkoutSlow && <span className="max-w-sm px-6 text-xs leading-relaxed text-amber-200">
+              RevenueCat está tardando más de lo normal. No cierres ni repitas una compra si ya la confirmaste.
+            </span>}
+          </div>}
+          <div ref={checkoutTargetRef} aria-label="Formulario de pago seguro RevenueCat"
+            className="relative min-h-[520px] w-full bg-white sm:min-h-[580px]"/>
+        </div>}
         {stage === "checkout" && <p className="mt-3 text-center text-xs text-slate-400">
           Los métodos de pago dependen del navegador: tarjeta, Apple Pay y Google Pay cuando estén disponibles.
         </p>}

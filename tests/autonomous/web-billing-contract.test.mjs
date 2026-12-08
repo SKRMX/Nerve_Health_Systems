@@ -29,3 +29,12 @@ test("paywall shows annual and monthly cycles without enabling checkout prematur
   assert.match(plan,/\$249 MXN\/mes/);
   assert.match(plan,/\$19,990 MXN\/año/);
 });
+
+test("embedded checkout mounts a visible target before starting purchases",()=>{
+  assert.ok(bill.includes('flushSync(() => setStage("checkout"))'));
+  assert.match(bill,/stage === "checkout" && <div className="relative mt-4/);
+  assert.match(bill,/const htmlTarget = checkoutTargetRef.current/);
+  assert.match(bill,/htmlTarget,/);
+  assert.match(bill,/new MutationObserver/);
+  assert.match(bill,/Preparando el formulario de pago seguro/);
+});
