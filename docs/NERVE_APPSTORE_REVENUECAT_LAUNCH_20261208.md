@@ -62,3 +62,24 @@ Revisión Apple: https://developer.apple.com/app-store/review/guidelines/
 Documentación de credenciales: https://www.revenuecat.com/docs/service-credentials/itunesconnect-app-specific-shared-secret/app-store-connect-api-key-configuration y https://www.revenuecat.com/docs/service-credentials/itunesconnect-app-specific-shared-secret/in-app-purchase-key-configuration.
 
 No adjuntar claves privadas, credenciales ni tokens a este archivo o a GitHub.
+
+## Actualización verificada directamente en App Store Connect (7 diciembre 2026, noche CDMX)
+
+Con la sesión autorizada de Safari en la Mac mini, se comprobó que la app Apple ID **6795331294** está en el equipo de desarrollo de NERVE. Se reutilizó el grupo existente **Suscripción Mensual NERVE** (Apple group ID **22269325**) para evitar grupos paralelos que permitirían dos suscripciones simultáneas. Su producto antiguo `com.nervehealth.app.subscription.monthly` quedó intacto.
+
+Se crearon y comprobaron visualmente los cuatro productos nuevos de Apple:
+
+| Nombre | Apple Subscription ID | Product ID | Periodo | Estado |
+|---|---:|---|---|---|
+| Profesional Mensual | 6844347491 | `com.nervehealth.app.professional.monthly` | 1 mes | Prepare for Submission |
+| Profesional Anual | 6844348286 | `com.nervehealth.app.professional.annual` | 1 año | Prepare for Submission |
+| Clínica Mensual | 6844348624 | `com.nervehealth.app.clinic.monthly` | 1 mes | Prepare for Submission |
+| Clínica Anual | 6844349941 | `com.nervehealth.app.clinic.annual` | 1 año | Prepare for Submission |
+
+**Precio de Apple confirmado:** Profesional mensual, **MXN $249.00** como precio base México. Apple generó sus puntos de precio internacionalizados a partir de este precio base. Verificado que el formulario de producto refleja «Current Pricing for New Subscribers» después de confirmar el precio.
+
+**Pendiente:** precios exactos de los otros tres productos, disponibilidad, localización y materiales de revisión. Al buscar `2490` para Profesional anual, Apple mostraba resultados que incluían `249.00`; ese valor no corresponde al plan anual y se dejó SIN GUARDAR para evitar error de facturación. No se puede declarar que los importes de los demás planes estén configurados.
+
+La sesión autorizada de App Store Connect permite editar suscripciones, pero RevenueCat aún responde error 422 por ausencia de App Store Connect API Key. Un intento de usar programáticamente una clave privada existente fue bloqueado por las salvaguardas del entorno remoto: no se eludieron, descargaron ni copiaron claves privadas a este repositorio. El webhook permanece deshabilitado y el backend de producción aún carece de sus credenciales de firma. No existe compra de Sandbox verificada ni autorización de cobros reales.
+
+El listado de Apple para la versión anterior muestra observaciones de revisión 1.1.6 (safety) y 3.1.2 (subscriptions), que deben atenderse antes de afirmar aprobación de la app. Los acuerdos bancarios/fiscales podrían estar completos por los otros productos del mismo equipo, pero no se verificaron de forma independiente en este recorrido.
