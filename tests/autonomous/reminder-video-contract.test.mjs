@@ -112,3 +112,14 @@ test("video function creates different opaque HTTPS URLs and rejects unsafe prov
   assert.throws(()=>create("https://bad:pass@video.example.invalid"));
   assert.throws(()=>create("https://video.example.invalid/?insecure=1"));
 });
+
+test("internal appointments only opt into premium reminders with verified consent",()=>{
+  const source=read("src/app/api/nerve/appointments/route.ts");
+  const ui=read("src/components/autonomous/agenda.tsx");
+  assert.match(source,/body.reminder_consent === true/);
+  assert.match(source,/if \(reminderConsent\) await requirePlanFeature\(actor, "reminders.automated"\)/);
+  assert.match(source,/reminder_consent\) /);
+  assert.match(ui,/El paciente aceptó recibir recordatorios por correo/);
+  assert.match(ui,/reminder_consent:reminderConsent/);
+  assert.match(ui,/setReminderConsent\(false\)/);
+});

@@ -63,6 +63,11 @@ export async function POST(request: Request) {
         throw new AccessError(503, "Videollamadas todavía no disponibles");
       }
     }
+    if (body.reminder_consent !== undefined && typeof body.reminder_consent !== "boolean") {
+      throw new AccessError(400, "Consentimiento de recordatorios inválido");
+    }
+    const reminderConsent = body.reminder_consent === true;
+    if (reminderConsent) await requirePlanFeature(actor, "reminders.automated");
     const note = typeof body.notes === "string" ? body.notes.slice(0, 3000) : null;
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 250) : null;
 
@@ -94,10 +99,10 @@ export async function POST(request: Request) {
       }
       const appointment = await client.query(
         "INSERT INTO public.appointments " +
-        "(clinic_id,doctor_id,patient_id,start_time,end_time,status,appointment_type,notes,title) " +
-        "VALUES ($1,$2,$3,$4,$5,'scheduled',$6,$7,$8) " +
+        "(clinic_id,doctor_id,patient_id,start_time,end_time,status,appointment_type,notes,title,reminder_consent) " +
+        "VALUES ($1,$2,$3,$4,$5,'scheduled',$6,$7,$8,$9) " +
         "RETURNING id,clinic_id,doctor_id,patient_id,start_time,end_time,status,appointment_type,notes,title,teleconsulta_url",
-        [actor.clinicId,doctorId,patientId,start.toISOString(),end.toISOString(),type,note,title],
+        [actor.clinicId,doctorId,patientId,start.toISOString(),end.toISOString(),type,note,title,reminderConsent],
       );
       await client.query(
         "INSERT INTO nerve.audit_log(clinic_id,actor_id,action,target_type,target_id) " +

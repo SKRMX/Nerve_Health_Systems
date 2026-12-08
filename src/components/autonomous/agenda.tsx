@@ -36,6 +36,7 @@ export function Agenda() {
   const [title,setTitle]=useState("");
   const [notes,setNotes]=useState("");
   const [type,setType]=useState<"presencial"|"teleconsulta">("presencial");
+  const [reminderConsent,setReminderConsent]=useState(false);
   const [saving,setSaving]=useState(false);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -55,12 +56,13 @@ export function Agenda() {
     setDoctorId(current=>doctors.some(doctor=>doctor.id===current)?current:(doctors[0]?.id||""));
   },[date]);
   useEffect(()=>{
-    setLoading(true);
-    void refresh().catch(e=>setError(e instanceof Error?e.message:"Error al consultar agenda"))
+    void Promise.resolve().then(()=>{setLoading(true);return refresh();}).catch(e=>setError(e instanceof Error?e.message:"Error al consultar agenda"))
       .finally(()=>setLoading(false));
   },[refresh]);
   useEffect(()=>{
-    if(new URLSearchParams(window.location.search).get("new")==="1")setNewOpen(true);
+    if(new URLSearchParams(window.location.search).get("new")==="1") {
+      void Promise.resolve().then(()=>setNewOpen(true));
+    }
   },[]);
   const selected=new Date(date+"T12:00:00");
   const monday=addDays(selected,-(selected.getDay()+6)%7);
@@ -91,9 +93,9 @@ export function Agenda() {
         method:"POST",
         body:bodyJson({patient_id:patientId,doctor_id:doctorId,
           start_time:start.toISOString(),end_time:end.toISOString(),
-          appointment_type:type,notes,title}),
+          appointment_type:type,notes,title,reminder_consent:reminderConsent}),
       });
-      setDate(dayKey(start));setNewOpen(false);setNotes("");setTitle("");
+      setDate(dayKey(start));setNewOpen(false);setNotes("");setTitle("");setReminderConsent(false);
       setSuccess("Cita programada correctamente.");
       await refresh();
     }catch(e){setError(e instanceof Error?e.message:"No se pudo registrar la cita");}
@@ -152,6 +154,10 @@ export function Agenda() {
       </div>
       <label className={labelClass+" mt-4"}><span>Notas internas</span>
         <textarea rows={2} maxLength={3000} className={inputClass} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
+      {identity.plan.capabilities["reminders.automated"]&&<label className="mt-4 flex items-start gap-3 rounded-xl border border-teal-500/20 bg-teal-500/5 p-4 text-sm text-slate-200">
+        <input type="checkbox" className="mt-1 h-4 w-4 accent-teal-500" checked={reminderConsent} onChange={e=>setReminderConsent(e.target.checked)}/>
+        <span><strong>El paciente aceptó recibir recordatorios por correo.</strong><span className="mt-1 block text-xs text-slate-400">Marca esta casilla solo si cuentas con su consentimiento. El sistema enviará los avisos únicamente cuando la función esté habilitada.</span></span>
+      </label>}
       <p className="mt-3 text-xs text-slate-500">Las citas se registran en NERVE. El envío de recordatorios externos requiere configurar su integración.</p>
       <div className="mt-5 flex gap-3">
         <button type="submit" disabled={saving||!patients.length||!doctors.length} className={primaryButton}>
