@@ -3,7 +3,7 @@
 The production health monitor runs read-only on the VPS, every five minutes.
 
 Tracked files:
-- `scripts/ops/nerve-production-monitor.sh`: HTTPS and loopback health, PostgreSQL readiness, active release PM2 process, Nginx, backup timer, disk and memory thresholds, and freshness of the latest clinical PostgreSQL backup.
+- `scripts/ops/nerve-production-monitor.sh`: HTTPS and loopback clinical API health, current public marketing copy and sign-up link, PostgreSQL readiness, clinical and marketing PM2 processes, Nginx, backup timer, disk and memory thresholds, and freshness of the latest clinical PostgreSQL backup.
 - `deployment/systemd/nerve-production-monitor.service` and `deployment/systemd/nerve-production-monitor.timer`: systemd unit and timer.
 
 Installed paths on the VPS:

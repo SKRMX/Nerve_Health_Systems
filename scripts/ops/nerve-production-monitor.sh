@@ -15,14 +15,18 @@ function curl_health() {
 }
 curl_health 'http://127.0.0.1:3010/api/nerve/health' 'localhost'
 curl_health 'https://app.nervehealthsystems.com/api/nerve/health' 'public'
+if ! curl --fail --silent --show-error --max-time 12 'https://nervehealthsystems.com/' 2>/dev/null |
+     python3 -c 'import sys; s=sys.stdin.read(); sys.exit(0 if "Gratis para siempre" in s and "app.nervehealthsystems.com/autonomous-login" in s else 1)'; then
+  alert 'public marketing page failed health/content check'
+fi
 if ! systemctl is-active --quiet nginx;then alert 'nginx service is inactive';fi
 if ! systemctl is-active --quiet nerve-autonomous-backup.timer;then alert 'backup timer is inactive';fi
 if ! command -v pg_isready >/dev/null || ! pg_isready -q -h /var/run/postgresql;then alert 'PostgreSQL is not accepting connections';fi
 if ! pm2 jlist | node -e '
 let s="";process.stdin.on("data",x=>s+=x).on("end",()=>{
- try {const p=JSON.parse(s).find(x=>x.name==="nerve-autonomous-release");
- process.exit(p?.pm2_env?.status==="online"?0:1)}catch{process.exit(1)}
-})';then alert 'NERVE PM2 release process is offline';fi
+ try {const p=JSON.parse(s);const required=["nerve-autonomous-release","nerve-marketing-freemium"];
+ process.exit(required.every(n=>p.find(x=>x.name===n)?.pm2_env?.status==="online")?0:1)}catch{process.exit(1)}
+})';then alert 'NERVE clinical or marketing PM2 process is offline';fi
 disk_used="$(df -P / | awk 'NR==2{gsub(/%/,"",$5);print $5}')"
 if [[ ! "$disk_used" =~ ^[0-9]+$ ]] || (( disk_used >= 85 ));then alert "disk usage at or above 85 percent: $disk_used";fi
 available_kib="$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)"
@@ -38,5 +42,5 @@ if (( ${#alerts[@]} > 0 ));then
  for item in "${alerts[@]}";do logger -t nerve-production-monitor "ALERT $item"; echo "ALERT $item" >&2;done
  exit 1
 fi
-logger -t nerve-production-monitor 'PASS health API, nginx, database, PM2, backups and resources'
+logger -t nerve-production-monitor 'PASS clinical and marketing pages, nginx, database, PM2, backups and resources'
 echo "PASS NERVE production health and infrastructure checks"
