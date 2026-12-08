@@ -38,3 +38,12 @@ test("embedded checkout mounts a visible target before starting purchases",()=>{
   assert.match(bill,/new MutationObserver/);
   assert.match(bill,/Preparando el formulario de pago seguro/);
 });
+
+test("secure payment target has explicit height and visible 2-column contrast",()=>{
+  assert.ok(bill.includes('height: "min(78dvh, 850px)"'));
+  assert.ok(bill.includes('minHeight: "560px"'));
+  assert.ok(bill.includes('"max-w-7xl p-3 sm:p-5"'));
+  assert.ok(bill.includes('color_product_info_bg: "#E6F5F2"'));
+  assert.ok(bill.includes('color_form_bg: "#101F31"'));
+  assert.ok(bill.includes("panel.getBoundingClientRect().height > 200"));
+});
