@@ -1,0 +1,41 @@
+name: NERVE web build and security
+
+on:
+  push:
+    branches: [main, feature/self-hosted-backend]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked packages
+        run: npm ci --no-audit --no-fund
+      - name: Check production dependencies
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Generate framework types
+        run: npx next typegen
+      - name: Verify TypeScript
+        run: npx tsc --noEmit
+      - name: Lint portal routing
+        run: npx eslint proxy.ts
+      - name: Verify isolated policies and UI contracts
+        run: |
+          node --test \
+            tests/autonomous/native-auth-origin-contract.test.mjs \
+            tests/autonomous/native-home-freemium-contract.test.mjs \
+            tests/autonomous/native-settings-parity-contract.test.mjs \
+            tests/autonomous/plan-policy.test.mjs \
+            tests/autonomous/portal-ui-contract.test.mjs \
+            tests/autonomous/public-booking-policy.test.mjs
+      # Destructive database tests run only on the secured nerve_dev runner.
+      # Never point fixtures at the production clinical database.
