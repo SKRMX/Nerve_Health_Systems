@@ -210,6 +210,8 @@ test("billing readiness permits only enrolled admins and requires active signed 
     assert.equal(route.billingReady(broken), false, key + " must be mandatory");
   }
   assert.match(billingUi,/sdk.getAppUserId\(\) !== userId/);
-  assert.match(billingUi,/await sdk.purchase\(\{ rcPackage: selected, customerEmail: identity.user.email \}\)/);
+  assert.match(billingUi,/await sdk.purchase\(\{/);
+  assert.match(billingUi,/htmlTarget,/);
+  assert.match(billingUi,/brandingAppearanceOverride:/);
   assert.match(billingUi,/\/api\/nerve\/plan/);
 });

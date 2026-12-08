@@ -15,7 +15,10 @@ test("web purchase uses verified user id and native shared offering/entitlements
   assert.match(bill,/appUserId: userId/);
   assert.match(bill,/getOfferings\(\{ currency: "MXN" \}\)/);
   assert.match(bill,/sdk.getAppUserId\(\) !== userId/);
-  assert.match(bill,/sdk.purchase\(\{ rcPackage: selected, customerEmail: identity.user.email \}\)/);
+  assert.match(bill,/await sdk.purchase\(\{/);
+  assert.match(bill,/htmlTarget,/);
+  assert.match(bill,/brandingAppearanceOverride:/);
+  assert.match(bill,/selectedLocale: "es"/);
   assert.match(bill,/await refresh\(\)/);
   assert.match(bill,/\/api\/nerve\/plan/);
   for(const key of ["$rc_custom_nerve_solo_monthly","$rc_custom_nerve_solo_annual","$rc_custom_nerve_clinic_monthly","$rc_custom_nerve_clinic_annual"])assert.ok(bill.includes(key));

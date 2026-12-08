@@ -271,7 +271,7 @@ export function PlanPage() {
     </div>
     <div className="mt-6 rounded-xl border border-amber-500/15 bg-amber-500/[0.05] p-4 text-sm text-amber-200">
       <div className="flex gap-3"><Info size={20} className="shrink-0"/>
-        <p>La contratación pública se habilitará cuando concluyan las pruebas del pago y la activación automática. La selección de planes se realiza aquí, en NERVE; los datos de tarjeta se procesan exclusivamente en el checkout seguro. Las funciones de Inicio y las citas internas siguen siendo gratuitas.</p>
+        <p>Selecciona y contrata un plan sin salir de NERVE. El formulario de tarjeta está protegido por RevenueCat y Stripe, y las funciones premium solo se activan cuando el servidor verifica el pago. Las citas internas y las funciones de Inicio siguen siendo gratuitas.</p>
       </div>
     </div>
   </div>;

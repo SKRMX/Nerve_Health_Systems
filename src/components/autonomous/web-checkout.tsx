@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePortal } from "./portal-layout";
 import { primaryButton } from "./portal-api";
 
 export type WebTier = "professional" | "clinic";
 export type WebPeriod = "monthly" | "annual";
 type BillingConfig = { enabled: boolean; publicKey: string | null };
+type CheckoutStage = "review" | "checkout" | "verifying" | "completed";
 
 const packageId: Record<WebTier, Record<WebPeriod, string>> = {
   professional: {
@@ -33,6 +34,8 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
   const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [stage, setStage] = useState<CheckoutStage>("review");
+  const checkoutTargetRef = useRef<HTMLDivElement>(null);
   const amount = tier === "professional"
     ? (period === "monthly" ? 249 : 2490)
     : (period === "monthly" ? 1999 : 19990);
@@ -46,6 +49,13 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
       .catch(() => { if (active) setConfig({ enabled: false, publicKey: null }); });
     return () => { active = false; };
   }, [identity.profile.role, identity.user.id]);
+
+  function closeDialog() {
+    if (working) return;
+    setConfirmationOpen(false);
+    setStage("review");
+    setMessage("");
+  }
 
   if (identity.profile.role !== "admin") {
     return <p className="text-xs text-slate-400">
@@ -72,15 +82,23 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
 
   async function purchase() {
     if (working) return;
+    const htmlTarget = checkoutTargetRef.current;
+    if (!htmlTarget) {
+      setMessage("No pudimos iniciar el pago dentro de NERVE. Intenta nuevamente.");
+      return;
+    }
     setWorking(true);
+    setStage("checkout");
     setMessage("");
     try {
-      // Server-side readiness and the current tier are revalidated before checkout.
-      const planRes = await fetch("/api/nerve/plan", { credentials: "include", cache: "no-store" });
+      const planRes = await fetch("/api/nerve/plan", {
+        credentials: "include", cache: "no-store",
+      });
       if (!planRes.ok) throw new Error("No se pudo verificar tu suscripción actual.");
       const verifiedPlan = await planRes.json() as { data?: { tier?: string } };
       if (verifiedPlan.data?.tier !== "free")
         throw new Error("Ya existe una suscripción. Actualiza Mi plan antes de contratar otra.");
+
       const updated = await readBillingConfig();
       if (!updated.enabled || !updated.publicKey)
         throw new Error("La contratación aún no está habilitada. No se realizará ningún cargo.");
@@ -101,11 +119,32 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
       if (!selected)
         throw new Error("El plan no está disponible para compras web. No se realizó ningún cargo.");
 
-      // The payment provider displays the final amount and collects explicit authorization.
-      await sdk.purchase({ rcPackage: selected, customerEmail: identity.user.email });
-      setMessage("Pago confirmado por el proveedor. Verificando la activación en NERVE…");
+      // RevenueCat mounts its secure checkout into NERVE's own dialog instead
+      // of creating a full-screen overlay at the document body.
+      await sdk.purchase({
+        rcPackage: selected,
+        htmlTarget,
+        customerEmail: identity.user.email,
+        selectedLocale: "es",
+        defaultLocale: "es",
+        skipSuccessPage: true,
+        termsAndConditionsUrl: "https://nervehealthsystems.com/legal/terminos",
+        brandingAppearanceOverride: {
+          color_page_bg: "#081524",
+          color_product_info_bg: "#10283A",
+          color_form_bg: "#101F31",
+          color_buttons_primary: "#008F82",
+          color_buttons_primary_text: "#FFFFFF",
+          color_accent: "#27CCB4",
+          color_error: "#FB7185",
+          shapes: "rounded",
+        },
+      });
 
-      // Never grant Premium on a browser callback. Poll server-side verified state.
+      setStage("verifying");
+      setMessage("Pago procesado. Verificando la activación en NERVE…");
+
+      // The webhook controls server-side access; the checkout callback never does.
       for (let attempt = 0; attempt < 20; attempt++) {
         const response = await fetch("/api/nerve/plan", {
           credentials: "include", cache: "no-store",
@@ -115,63 +154,111 @@ export function NerveWebCheckout({ tier, period }: { tier: WebTier; period: WebP
           if (result.data?.tier === tier ||
               (tier === "professional" && result.data?.tier === "clinic")) {
             await refresh();
-            setMessage("¡Suscripción activada! NERVE verificó el pago y habilitó tu plan.");
+            setStage("completed");
+            setMessage("Tu suscripción ya está activa. NERVE verificó el pago y habilitó tu plan.");
             return;
           }
         }
         await new Promise(resolve => setTimeout(resolve, 3000));
       }
+      setStage("completed");
       setMessage("El pago fue procesado, pero la activación sigue pendiente de sincronización. No repitas la compra. Conserva tu recibo y contacta a soporte.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "La compra no se completó.");
+      setStage("review");
+      setMessage(error instanceof Error ? error.message : "No se completó la compra.");
     } finally {
       setWorking(false);
     }
   }
+
   return <div className="space-y-3">
     <button type="button" className={primaryButton + " w-full justify-center"}
-      onClick={() => { setMessage(""); setConfirmationOpen(true); }} disabled={working}>
+      onClick={() => { setMessage(""); setStage("review"); setConfirmationOpen(true); }}
+      disabled={working}>
       {working ? "Verificando suscripción…" : "Elegir " + (tier === "professional" ? "Profesional" : "Clínica")}
     </button>
-    {message && <p role="status" className="text-xs leading-relaxed text-slate-300">{message}</p>}
     <p className="text-xs leading-relaxed text-slate-400">
-      Pago seguro con RevenueCat y Stripe. Puedes pagar con tarjeta y con las carteras
-      compatibles con tu navegador.
+      Contratación integrada en NERVE. Pago protegido por RevenueCat y Stripe.
     </p>
-    {confirmationOpen && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 px-4 py-8 backdrop-blur-sm"
-      role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !working) setConfirmationOpen(false); }}>
+    {confirmationOpen && <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#030a13]/90 px-3 py-5 backdrop-blur-md sm:px-6"
+      role="presentation"
+      onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="nerve-checkout-title"
-        className="w-full max-w-md rounded-3xl border border-teal-400/20 bg-[#101e30] p-6 shadow-2xl shadow-black/60 sm:p-7">
-        <p className="text-xs font-bold uppercase tracking-[0.15em] text-teal-300">Confirmar selección</p>
-        <h3 id="nerve-checkout-title" className="mt-2 text-xl font-bold text-white">{title}</h3>
-        <p className="mt-2 text-sm text-slate-400">
-          Tu consultorio contratará una suscripción recurrente. Revisa los datos
-          antes de abrir el checkout seguro.
-        </p>
-        <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.035] p-5">
-          <p className="text-sm font-medium text-slate-300">{period === "monthly" ? "Pago mensual" : "Pago anual"}</p>
-          <p className="mt-1 text-3xl font-bold text-white">
-            {new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(amount)}
-            <span className="ml-1 text-sm font-normal text-slate-400">/ {cycle}</span>
+        className={"max-h-[95dvh] w-full overflow-y-auto rounded-3xl border border-teal-400/20 bg-[#0a1828] shadow-2xl shadow-black/70 " +
+          (stage === "review" ? "max-w-md p-6 sm:p-7" : "max-w-5xl p-4 sm:p-6")}>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <p className="text-xs font-bold uppercase tracking-[0.15em] text-teal-300">
+            {stage === "review" ? "Confirmar selección" : "NERVE · Pago seguro"}
           </p>
-          <p className="mt-3 text-xs text-slate-400">Se renueva automáticamente hasta que canceles.</p>
+          <button type="button" onClick={closeDialog} disabled={working}
+            aria-label="Cerrar contratación"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 text-lg text-slate-300 transition hover:bg-white/10 disabled:opacity-40">×</button>
         </div>
-        <p className="mt-4 text-xs leading-relaxed text-slate-400">
-          El importe final, impuestos y condiciones aparecerán en el checkout del
-          proveedor. NERVE habilitará Premium después de verificar el pago.
-          <a className="ml-1 text-teal-300 underline underline-offset-2"
-            href="https://nervehealthsystems.com/legal/terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a>
-        </p>
-        <div className="mt-6 flex gap-3">
-          <button type="button" onClick={() => setConfirmationOpen(false)} disabled={working}
-            className="min-h-11 flex-1 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-white/10 disabled:opacity-50">
-            Volver
-          </button>
-          <button type="button" onClick={() => { setConfirmationOpen(false); void purchase(); }}
-            disabled={working} className={primaryButton + " min-h-11 flex-[1.6]"}>
-            Continuar al pago seguro
-          </button>
-        </div>
+        {stage === "review" && <>
+          <h3 id="nerve-checkout-title" className="mt-2 text-xl font-bold text-white">{title}</h3>
+          <p className="mt-2 text-sm text-slate-400">
+            Tu consultorio contratará una suscripción recurrente. Revisa los datos
+            antes de continuar al formulario seguro.
+          </p>
+          <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.035] p-5">
+            <p className="text-sm font-medium text-slate-300">{period === "monthly" ? "Pago mensual" : "Pago anual"}</p>
+            <p className="mt-1 text-3xl font-bold text-white">
+              {new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(amount)}
+              <span className="ml-1 text-sm font-normal text-slate-400">/ {cycle}</span>
+            </p>
+            <p className="mt-3 text-xs text-slate-400">Se renueva automáticamente hasta que canceles.</p>
+          </div>
+          <p className="mt-4 text-xs leading-relaxed text-slate-400">
+            El precio final, los impuestos y las condiciones aparecerán en el formulario de
+            pago. NERVE habilitará Premium después de verificar la transacción.
+            <a className="ml-1 text-teal-300 underline underline-offset-2"
+              href="https://nervehealthsystems.com/legal/terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a>
+          </p>
+          {message && <p role="alert" className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">{message}</p>}
+          <div className="mt-6 flex gap-3">
+            <button type="button" onClick={closeDialog}
+              className="min-h-11 flex-1 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-white/10">
+              Volver
+            </button>
+            <button type="button" onClick={() => void purchase()}
+              disabled={working} className={primaryButton + " min-h-11 flex-[1.6]"}>
+              Continuar al pago
+            </button>
+          </div>
+        </>}
+        {stage !== "review" && <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 id="nerve-checkout-title" className="text-xl font-bold text-white">{title}</h3>
+              <p className="mt-1 text-sm text-slate-400">
+                {new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(amount)} / {cycle}
+              </p>
+            </div>
+            <span className="rounded-full border border-teal-500/25 bg-teal-500/10 px-3 py-1.5 text-xs font-semibold text-teal-200">
+              {stage === "checkout" ? "Pago protegido" : "Validación de suscripción"}
+            </span>
+          </div>
+          {stage === "checkout" && <p className="text-xs text-slate-400">
+            Ingresa tus datos de pago en el formulario protegido. NERVE no almacena números de tarjeta.
+          </p>}
+          {(stage === "verifying" || stage === "completed") &&
+            <p role="status" className="rounded-2xl border border-teal-500/20 bg-teal-500/10 p-4 text-sm text-teal-100">
+              {message}
+            </p>}
+        </div>}
+        <div
+          ref={checkoutTargetRef}
+          aria-label="Formulario de pago seguro RevenueCat"
+          className={stage === "checkout"
+            ? "mt-4 min-h-[520px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#101f31] sm:min-h-[580px]"
+            : "hidden"}
+        />
+        {stage === "checkout" && <p className="mt-3 text-center text-xs text-slate-400">
+          Los métodos de pago dependen del navegador: tarjeta, Apple Pay y Google Pay cuando estén disponibles.
+        </p>}
+        {stage === "completed" && <button type="button" onClick={closeDialog} disabled={working}
+          className={primaryButton + " mt-5 w-full"}>Volver a NERVE</button>}
       </div>
     </div>}
   </div>;
