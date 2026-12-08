@@ -1,0 +1,8 @@
+NERVE Health Systems - IUV Desarrollo Web
+
+Documento Word basado en Plantilla IUV.docx; capturas originales obtenidas del sitio de NERVE al 08/12/2026 y de public/screenshots en GitHub.
+Las capturas de dashboard, agenda, pacientes, expedientes y configuración son históricas, no necesariamente las pantallas actuales.
+El directorio Codigo_HTML_CSS_Original contiene archivos reales del repositorio, no un prototipo inventado.
+Repositorio: https://github.com/SKRMX/Nerve_Health_Systems
+Sitio: https://nervehealthsystems.com
+Acceso: https://app.nervehealthsystems.com/autonomous-login
