@@ -1576,22 +1576,30 @@ struct AppleSubscriptionSheet: View {
 
                 PlanFeatureRow(title: "Agenda y pacientes básicos", value: "Sin pago")
                 PlanFeatureRow(title: "Notas y recetas básicas", value: "Sin pago")
+                PlanFeatureRow(title: "Plan Profesional", value: "1 médico")
                 PlanFeatureRow(title: "Plan Clínica", value: "Hasta 10 médicos activos")
 
-                Text("Las condiciones definitivas del plan gratuito y de los complementos premium están en revisión. El acceso a la información clínica existente no dependerá de pagar una suscripción.")
+                Text("El plan Inicio incluye agenda interna, pacientes, expedientes y recetas de texto. Las funciones premium se habilitan únicamente cuando el servidor confirma una suscripción vigente. Los servicios externos, como videollamadas y recordatorios automáticos, dependen de su disponibilidad real.")
                     .font(.caption)
                     .foregroundColor(.nerveTextMuted)
                     .fixedSize(horizontal: false, vertical: true)
 
-                // Botón de Compra con Apple Pay
+                if selectedProductId.isEmpty && !storeKitVM.products.isEmpty {
+                    Text("Selecciona un plan y revisa su precio y periodo antes de continuar.")
+                        .font(.caption)
+                        .foregroundColor(.nerveTextMuted)
+                }
+
+                // Compra integrada mediante StoreKit y RevenueCat
                 Button(action: {
                     Task {
                         isPurchasing = true
-                        if let prod = storeKitVM.products.first(where: { $0.identifier == selectedProductId })
-                            ?? storeKitVM.products.first {
-                            let success = await storeKitVM.purchase(product: prod)
-                            if success { dismiss() }
+                        guard let prod = storeKitVM.products.first(where: { $0.identifier == selectedProductId }) else {
+                            isPurchasing = false
+                            return
                         }
+                        let success = await storeKitVM.purchase(product: prod)
+                        if success { dismiss() }
                         isPurchasing = false
                     }
                 }) {
@@ -1610,7 +1618,7 @@ struct AppleSubscriptionSheet: View {
                     .foregroundColor(.black)
                     .cornerRadius(16)
                 }
-                .disabled(isPurchasing || storeKitVM.products.isEmpty)
+                .disabled(isPurchasing || selectedProductId.isEmpty || !storeKitVM.products.contains(where: { $0.identifier == selectedProductId }))
 
                 // Botón de Restaurar Compras (Obligatorio por Guía 3.1.2)
                 Button(action: {
@@ -1636,10 +1644,10 @@ struct AppleSubscriptionSheet: View {
                     Text("• La suscripción se renovará automáticamente a menos que desactives la renovación automática al menos 24 horas antes del final del período actual en la configuración de tu cuenta de Apple ID.")
                         .font(.system(size: 10)).foregroundColor(.nerveTextMuted)
 
-                    Text("• El cargo por la renovación se acreditará a tu cuenta dentro de las 24 horas previas al término del período actual.")
+                    Text("• El precio, impuestos aplicables y periodo exacto se muestran en la ficha del plan y en la confirmación de compra de Apple.")
                         .font(.system(size: 10)).foregroundColor(.nerveTextMuted)
 
-                    Text("• Puedes administrar o cancelar tu suscripción en cualquier momento accediendo a la configuración de tu cuenta de App Store tras realizar la compra.")
+                    Text("• Puedes administrar o cancelar tu suscripción desde tu cuenta de App Store. La compra queda asociada a tu Apple ID y a tu cuenta profesional de NERVE.")
                         .font(.system(size: 10)).foregroundColor(.nerveTextMuted)
 
                     VStack(alignment: .leading, spacing: 8) {

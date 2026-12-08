@@ -93,6 +93,18 @@ struct DashboardView: View {
                         .padding(20)
                         .liquidGlassCard(cornerRadius: 24)
 
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "cross.case.fill")
+                                .foregroundColor(.nervePrimaryTeal)
+                            Text("Herramienta de gestión para profesionales de salud. No sustituye el juicio clínico, la valoración presencial ni los servicios de emergencia. Ante una urgencia, utiliza los servicios locales de emergencias.")
+                                .font(.caption2)
+                                .foregroundColor(.nerveTextMuted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(12)
+                        .background(Color.white.opacity(0.05))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+
                         // Resumen de hoy Section Header
                         Text("Resumen de hoy")
                             .font(.headline)

@@ -107,7 +107,9 @@ final class StoreKitManager: ObservableObject {
             let offerings = try await Purchases.shared.offerings()
             products = offerings.current?.availablePackages ?? []
             if products.isEmpty {
-                statusMessage = "No hay planes disponibles en esta tienda."
+                statusMessage = "Los planes de pago aún no están disponibles en esta tienda. Las funciones gratuitas siguen accesibles."
+            } else {
+                statusMessage = nil
             }
         } catch {
             products = []
