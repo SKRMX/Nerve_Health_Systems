@@ -40,3 +40,10 @@ test("two bookings per day limit remains exactly two",()=>{
   assert.equal(policy.PUBLIC_BOOKING_MAX_PER_DAY,2);
   assert.equal(policy.PUBLIC_BOOKING_RATE_MAX,5);
 });
+
+const bookingHtml = readFileSync(resolve(process.cwd(), "src/app/api/nerve/public/booking-page/route.ts"), "utf8");
+test("public booking form requires the same email and phone channels as the API", () => {
+  assert.match(bookingHtml, /Correo electrónico/);
+  assert.match(bookingHtml, /name=\\\"email\\\" required/);
+  assert.doesNotMatch(bookingHtml, /Correo \(opcional\)/);
+});
