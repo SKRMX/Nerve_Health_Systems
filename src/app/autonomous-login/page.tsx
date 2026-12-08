@@ -5,6 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { authClient } from "@/lib/autonomous/auth-client";
 
+function safePostLoginPath(){
+  const next=new URLSearchParams(window.location.search).get("next")||"";
+  return /^\/autonomous-invite\?token=[A-Za-z0-9_-]{43}$/.test(next)
+    ? next : "/autonomous-register";
+}
+
 export default function AutonomousLogin() {
   const [provider, setProvider] = useState<"apple" | "google" | null>(null);
   const [error, setError] = useState("");
@@ -20,7 +26,7 @@ export default function AutonomousLogin() {
       .catch(() => setProviders({ apple: false, google: false }));
     authClient.getSession()
       .then(({ data }) => {
-        if (data?.session) window.location.replace("/autonomous-register");
+        if (data?.session) window.location.replace(safePostLoginPath());
       })
       .catch(() => {});
   }, []);
@@ -31,7 +37,7 @@ export default function AutonomousLogin() {
       setError("");
       const response = await authClient.signIn.social({
         provider: selected,
-        callbackURL: "/autonomous-register",
+        callbackURL: safePostLoginPath(),
         errorCallbackURL: "/autonomous-login",
       });
       if (response.error) {

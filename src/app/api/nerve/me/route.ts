@@ -27,9 +27,14 @@ export async function GET(request: Request) {
     const clinic = { id: profile.clinic_id, name: profile.clinic_name,
       subscription_tier: profile.subscription_tier,
       subscription_status: profile.subscription_status, current_period_end: profile.current_period_end };
+    const verifiedPlan=await getVerifiedPlan(profile.clinic_id);
+    if ((profile.role==="doctor" || profile.role==="receptionist") && verifiedPlan!=="clinic") {
+      return NextResponse.json({error:"El acceso del equipo requiere un plan Clínica vigente"},
+        {status:403,headers:{"Cache-Control":"no-store"}});
+    }
     const { clinic_name: _omit, ...cleanProfile } = profile;
     void _omit;
-    const plan = planPublicData(await getVerifiedPlan(profile.clinic_id));
+    const plan = planPublicData(verifiedPlan);
     return NextResponse.json({ user: session.user, profile: cleanProfile, clinic, plan,
       onboarding_required: false }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return apiError(error); }

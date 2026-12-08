@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
   },
   compress: true,
   reactStrictMode: true,
+  async headers() {
+    return [{source:"/autonomous-invite",headers:[
+      {key:"Referrer-Policy",value:"no-referrer"},
+      {key:"Cache-Control",value:"private, no-store"},
+    ]}];
+  },
   async redirects() {
     return [
       // The autonomous portal has its own host. Never redirect the legacy

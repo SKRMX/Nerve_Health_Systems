@@ -171,7 +171,11 @@ try {
   await grant(a.id,a.admin.id,"nerve_clinic",new Date(Date.now()-86400000));
   assert.equal((await http("GET",path,undefined,a.admin.cookie)).status,403);
   assert.equal((await http("GET","/api/nerve/patients",undefined,a.admin.cookie)).status,200);
-  console.log("PASS: expired plan revokes premium but preserves clinical access");
+  assert.equal((await http("GET","/api/nerve/me",undefined,a.admin.cookie)).status,200);
+  assert.equal((await http("GET","/api/nerve/patients",undefined,extra.cookie)).status,403);
+  assert.equal((await http("GET","/api/nerve/me",undefined,extra.cookie)).status,403);
+  assert.equal((await http("GET","/api/nerve/patients",undefined,receptionist.cookie)).status,403);
+  console.log("PASS: expired clinic plan blocks employee seats but owner keeps clinical records");
   testPassed=true;
 } finally {
   try {

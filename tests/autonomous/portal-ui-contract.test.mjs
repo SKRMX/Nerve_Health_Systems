@@ -79,6 +79,7 @@ test("all autonomous clinical routes bypass legacy Supabase middleware",()=>{
   const middleware=read("proxy.ts");
   assert.match(middleware,/pathname\.startsWith\("\/autonomous-dashboard\/"\)/);
   assert.match(middleware,/pathname === "\/autonomous-clinic"/);
+  assert.match(middleware,/pathname === "\/autonomous-invite"/);
   assert.match(middleware,/pathname\.startsWith\("\/api\/nerve\/"\)/);
   assert.ok(middleware.indexOf('pathname.startsWith("/autonomous-dashboard/")') <
     middleware.indexOf("return await updateSession(request)"));

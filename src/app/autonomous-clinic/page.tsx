@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type Doctor={ id:string; name:string; specialty:string|null;active:boolean;
   appointments:number;completed:number;cancelled:number;patients:number;
@@ -11,6 +11,8 @@ type Summary={appointments:number;completed:number;cancelled:number;recorded_pay
 type Report={from:string;to:string;summary:Summary;doctors:Doctor[]};
 type TeamMember={id:string;first_name:string;last_name:string;email:string;
   role:"admin"|"doctor"|"receptionist"|"superadmin";active:boolean};
+type TeamInvite={id:string;invited_email:string;role:"doctor"|"receptionist";
+ expires_at:string;accepted_at:string|null;revoked_at:string|null};
 const iso=(date:Date)=>date.toISOString().slice(0,10);
 const mxn=(n:number)=>new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"}).format(n);
 export default function ClinicDashboard() {
@@ -22,6 +24,13 @@ export default function ClinicDashboard() {
   const [staff,setStaff]=useState<TeamMember[]>([]);
   const [staffError,setStaffError]=useState("");
   const [savingMember,setSavingMember]=useState<string|null>(null);
+  const [inviteEmail,setInviteEmail]=useState("");
+  const [inviteRole,setInviteRole]=useState<"doctor"|"receptionist">("doctor");
+  const [inviteLink,setInviteLink]=useState("");
+  const [invites,setInvites]=useState<TeamInvite[]>([]);
+  const [inviteError,setInviteError]=useState("");
+  const [inviteLoading,setInviteLoading]=useState(false);
+  const [revoking,setRevoking]=useState<string|null>(null);
   useEffect(()=>{
     const ac=new AbortController();
     async function load() {
@@ -46,6 +55,46 @@ export default function ClinicDashboard() {
       .catch(e=>{if(!abort.signal.aborted)setStaffError(e instanceof Error?e.message:"Error al consultar personal");});
     return()=>abort.abort();
   },[]);
+  async function refreshInvites(){
+    const r=await fetch("/api/nerve/team/invitations",{credentials:"include",cache:"no-store"});
+    const data=await r.json();
+    if(!r.ok)throw new Error(data.error||"No se pudieron consultar las invitaciones");
+    setInvites(data.data||[]);
+  }
+  useEffect(()=>{
+    const ac=new AbortController();
+    fetch("/api/nerve/team/invitations",{credentials:"include",cache:"no-store",signal:ac.signal})
+      .then(async r=>{const data=await r.json();if(!r.ok)throw new Error(data.error||"Error al consultar invitaciones");return data;})
+      .then(data=>setInvites(data.data||[]))
+      .catch(e=>{if(!ac.signal.aborted)setInviteError(e instanceof Error?e.message:"Error de invitaciones");});
+    return()=>ac.abort();
+  },[]);
+  async function inviteMember(e:FormEvent){
+    e.preventDefault();setInviteLoading(true);setInviteError("");setInviteLink("");
+    try{
+      const r=await fetch("/api/nerve/team/invitations",{
+        method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({email:inviteEmail,role:inviteRole}),
+      });
+      const data=await r.json();
+      if(!r.ok)throw new Error(data.error||"No fue posible crear la invitación");
+      setInviteLink(data.data.invite_url);setInviteEmail("");
+      await refreshInvites();
+    }catch(e){setInviteError(e instanceof Error?e.message:"Error al invitar");}
+    finally{setInviteLoading(false);}
+  }
+  async function revokeInvite(id:string){
+    setRevoking(id);setInviteError("");setInviteLink("");
+    try{
+      const r=await fetch("/api/nerve/team/invitations/"+encodeURIComponent(id),{
+        method:"DELETE",credentials:"include",
+      });
+      const data=await r.json();
+      if(!r.ok)throw new Error(data.error||"No se pudo revocar la invitación");
+      await refreshInvites();
+    }catch(e){setInviteError(e instanceof Error?e.message:"Error al revocar");}
+    finally{setRevoking(null);}
+  }
   async function changeMember(member:TeamMember) {
     if(savingMember || member.role==="admin" || member.role==="superadmin")return;
     setSavingMember(member.id);setStaffError("");
@@ -119,7 +168,46 @@ export default function ClinicDashboard() {
         </section>
         <section className="rounded-2xl border border-white/10 bg-slate-900 p-5">
           <h2 className="text-xl font-semibold">Personal contratado y accesos</h2>
-          <p className="mt-2 text-sm text-slate-400">Activa o suspende acceso de médicos y recepción. Máximo 10 médicos activos en el plan Clínica.</p>
+          <p className="mt-2 text-sm text-slate-400">Invita, activa o suspende colaboradores. Máximo 10 médicos activos contando al administrador.</p>
+          <form onSubmit={e=>void inviteMember(e)} className="mt-5 space-y-3 rounded-xl border border-teal-500/20 bg-teal-950/10 p-4">
+            <h3 className="font-semibold">Invitar a un colaborador</h3>
+            <div className="grid gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-end">
+              <label className="text-sm">Correo verificado del invitado
+                <input type="email" required maxLength={240} value={inviteEmail}
+                  onChange={e=>setInviteEmail(e.target.value)} placeholder="doctor@clinica.com"
+                  className="mt-1 block w-full rounded-lg border border-white/20 bg-slate-950 p-3 text-white"/>
+              </label>
+              <label className="text-sm">Rol
+                <select value={inviteRole} onChange={e=>setInviteRole(e.target.value as "doctor"|"receptionist")}
+                  className="mt-1 block w-full rounded-lg border border-white/20 bg-slate-950 p-3 text-white">
+                  <option value="doctor">Médico</option><option value="receptionist">Recepción</option>
+                </select>
+              </label>
+              <button disabled={inviteLoading} className="rounded-lg bg-teal-600 px-4 py-3 font-semibold disabled:opacity-60">
+                {inviteLoading?"Creando…":"Crear enlace"}
+              </button>
+            </div>
+            <p className="text-xs text-slate-400">Comparte el enlace directamente con el invitado. Solo su cuenta Google o Apple con correo verificado podrá aceptarlo. Caduca en 7 días y se utiliza una sola vez.</p>
+            {inviteError&&<p role="alert" className="text-sm text-amber-300">{inviteError}</p>}
+            {inviteLink&&<div className="space-y-2 rounded-lg border border-teal-500/30 p-3">
+              <label className="block text-xs text-teal-300">Enlace privado (cópialo ahora; por seguridad no vuelve a mostrarse)
+                <input readOnly value={inviteLink} onFocus={e=>e.target.select()}
+                  className="mt-1 w-full rounded-lg border border-white/20 bg-slate-950 p-2 text-xs text-white"/>
+              </label>
+              <button type="button" className="rounded-lg border border-teal-400/50 px-3 py-2 text-sm text-teal-200"
+                onClick={()=>void navigator.clipboard.writeText(inviteLink).catch(()=>setInviteError("Selecciona y copia el enlace manualmente."))}>Copiar enlace</button>
+            </div>}
+          </form>
+          {invites.some(i=>!i.accepted_at&&!i.revoked_at)&&
+            <div className="mt-5 space-y-2">
+              <h3 className="font-semibold">Invitaciones pendientes</h3>
+              {invites.filter(i=>!i.accepted_at&&!i.revoked_at).map(i=>
+                <div key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 py-2 text-sm">
+                  <span>{i.invited_email} · {i.role==="doctor"?"Médico":"Recepción"} · Expira {new Date(i.expires_at).toLocaleDateString("es-MX")}</span>
+                  <button type="button" disabled={revoking!==null} onClick={()=>void revokeInvite(i.id)}
+                    className="text-rose-300 disabled:opacity-50">{revoking===i.id?"Revocando…":"Revocar"}</button>
+                </div>)}
+            </div>}
           {staffError&&<p role="alert" className="mt-4 text-amber-300">{staffError}</p>}
           <div className="mt-4 space-y-3">
             {staff.map(member=><div key={member.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-3">

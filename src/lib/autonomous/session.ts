@@ -33,6 +33,19 @@ export async function getIdentity(request: Request): Promise<TenantIdentity> {
   if (!profile || !profile.active || !profile.clinic_id) {
     throw new AccessError(403, "No tienes una membresía activa de clínica");
   }
+  // The clinic owner retains the free clinical record after a plan expires,
+  // but additional employee seats are only available with a verified Clinic plan.
+  if (profile.role === "doctor" || profile.role === "receptionist") {
+    const activeSeat = await getPool().query(
+      "SELECT 1 FROM nerve.revenuecat_clinic_state " +
+      "WHERE clinic_id=$1 AND entitlement_key='nerve_clinic' " +
+      "AND subscription_status='active' AND period_end>now()",
+      [profile.clinic_id],
+    );
+    if (!activeSeat.rowCount) {
+      throw new AccessError(403, "El acceso del equipo requiere un plan Clínica vigente");
+    }
+  }
   return {
     userId: profile.id,
     clinicId: profile.clinic_id,
