@@ -90,3 +90,5 @@ import "./guided-onboarding-contract.test.mjs";
 import "./reminder-video-contract.test.mjs";
 
 import "./web-billing-contract.test.mjs";
+
+import "./webhook-production-contract.test.mjs";

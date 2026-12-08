@@ -10,6 +10,7 @@ type WebhookEvent = {
   id?: string; app_id?: string; app_user_id?: string; type?: string;
   environment?: string; event_timestamp_ms?: number;
   expiration_at_ms?: number | null; entitlement_ids?: string[] | null;
+  entitlement_id?: string | null; product_id?: string | null;
 };
 
 function constantTime(a: string, b: string) {
@@ -79,8 +80,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true, ignored: "app_id" });
   }
 
-  const entitlement = (event.entitlement_ids ?? []).includes("nerve_clinic") ? "nerve_clinic"
-    : (event.entitlement_ids ?? []).includes("nerve_solo") ? "nerve_solo" : null;
+  // RevenueCat occasionally includes only entitlement_id on a lifecycle
+  // event. Known product IDs are a safe fallback after signature verification.
+  const productEntitlement: Record<string, "nerve_solo" | "nerve_clinic"> = {
+    "nerve_professional_web_monthly": "nerve_solo",
+    "nerve_professional_web_annual": "nerve_solo",
+    "nerve_clinic_web_monthly": "nerve_clinic",
+    "nerve_clinic_web_annual": "nerve_clinic",
+    "com.nervehealth.app.professional.monthly": "nerve_solo",
+    "com.nervehealth.app.professional.annual": "nerve_solo",
+    "com.nervehealth.app.clinic.monthly": "nerve_clinic",
+    "com.nervehealth.app.clinic.annual": "nerve_clinic",
+    "nerve_solo_test_monthly": "nerve_solo",
+    "nerve_solo_test_annual": "nerve_solo",
+    "nerve_clinic_test_monthly": "nerve_clinic",
+    "nerve_clinic_test_annual": "nerve_clinic",
+  };
+  const entitlements = [
+    ...(Array.isArray(event.entitlement_ids) ? event.entitlement_ids : []),
+    event.entitlement_id,
+    event.product_id ? productEntitlement[event.product_id] : null,
+  ];
+  const entitlement = entitlements.includes("nerve_clinic") ? "nerve_clinic"
+    : entitlements.includes("nerve_solo") ? "nerve_solo" : null;
   const isActivation = activeEvents.has(event.type);
   const actionable = isActivation || event.type === "EXPIRATION";
   const expiry = typeof event.expiration_at_ms === "number" && Number.isSafeInteger(event.expiration_at_ms)
