@@ -22,7 +22,8 @@ test("Plans stay available from Profile and never claim basic medical data is pa
   assert.match(profile, /Text\("Ver planes"\)/);
   assert.match(profile, /Agenda y pacientes básicos", value: "Sin pago"/);
   assert.match(profile, /Notas y recetas básicas", value: "Sin pago"/);
-  assert.match(profile, /Las condiciones definitivas del plan gratuito/);
+  assert.match(profile, /El plan Inicio incluye agenda interna/);
+  assert.match(profile, /suscripción vigente/);
   assert.match(profile, /Hasta 10 médicos activos/);
   assert.match(profile, /annual/);
   assert.match(profile, /Gestionar o cancelar suscripción/);
