@@ -17,7 +17,7 @@ const profileColumns = [
   "footer_text","signature_label","template_style","page_size",
   "teleconsulta_enabled","teleconsulta_price","presencial_price","payment_required",
   "payment_mode","anticipo_amount","currency","country_code",
-  "booking_enabled","whatsapp_reminders_enabled",
+  "booking_enabled","whatsapp_reminders_enabled","email_reminders_enabled",
 ];
 
 // PostgreSQL numeric(12,2) is serialized by node-postgres as a string.
@@ -64,6 +64,7 @@ export async function PATCH(request: Request) {
     if (input.booking_enabled === true) await requirePlanFeature(actor,"public.booking");
     if (input.teleconsulta_enabled === true) await requirePlanFeature(actor,"video.consultation");
     if (input.whatsapp_reminders_enabled === true) await requirePlanFeature(actor,"reminders.automated");
+    if (input.email_reminders_enabled === true) await requirePlanFeature(actor,"reminders.automated");
     // No patient checkout, deposits, Stripe or Mercado Pago for booking.
     if (Object.hasOwn(input,"payment_required") ||
         Object.hasOwn(input,"payment_mode") ||
@@ -92,7 +93,7 @@ export async function PATCH(request: Request) {
       }
       changes.slug = input.slug;
     }
-    for (const field of ["booking_enabled", "teleconsulta_enabled", "whatsapp_reminders_enabled"]) {
+    for (const field of ["booking_enabled", "teleconsulta_enabled", "whatsapp_reminders_enabled", "email_reminders_enabled"]) {
       if (!Object.hasOwn(input, field)) continue;
       if (typeof input[field] !== "boolean") {
         throw new AccessError(400, "Valor inválido: " + field);

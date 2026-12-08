@@ -15,7 +15,7 @@ type SettingsFields = {
   clinic_name:string;full_name:string;specialty:string;license_number:string;
   university:string;bio:string;clinic_address:string;clinic_city:string;
   clinic_state:string;clinic_phone:string;clinic_email:string;slug:string;
-  presencial_price:string;booking_enabled:boolean;duration:number;
+  presencial_price:string;booking_enabled:boolean;email_reminders_enabled:boolean;duration:number;
   days:Record<string,{active:boolean;start:string;end:string}>;
 };
 const week=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
@@ -32,6 +32,7 @@ function makeForm(profile:DoctorProfile):SettingsFields{
     clinic_state:profile.clinic_state||"",clinic_phone:profile.clinic_phone||"",
     clinic_email:profile.clinic_email||"",slug:profile.slug||"",
     presencial_price:String(profile.presencial_price||0),booking_enabled:Boolean(profile.booking_enabled),
+    email_reminders_enabled:Boolean(profile.email_reminders_enabled),
     duration:schedule.duration||30,
     days:Object.fromEntries(week.map((_,i)=>[String(i),{
       ...(defaultDays[String(i)]),
@@ -75,6 +76,7 @@ export function ConfigurationPage() {
         presencial_price:Number(form.presencial_price),
         schedule_settings:{...(initial?.schedule_settings||{}),duration:Number(form.duration),days:form.days},
         booking_enabled:form.booking_enabled && allowed("public.booking"),
+        email_reminders_enabled:form.email_reminders_enabled && allowed("reminders.automated"),
       };
       const updated=await api<DoctorProfile>("/api/nerve/doctor/profile",{
         method:"PATCH",body:bodyJson(payload),
@@ -170,6 +172,16 @@ export function ConfigurationPage() {
               onChange={e=>setForm({...form,booking_enabled:e.target.checked})}/>
             Publicar página de reservas (Profesional o Clínica)
           </label>
+          <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.025] p-4">
+            <label className="flex items-center gap-3 text-sm font-medium text-slate-200">
+              <input type="checkbox" className="h-4 w-4 accent-teal-500"
+                disabled={!allowed("reminders.automated")}
+                checked={form.email_reminders_enabled && allowed("reminders.automated")}
+                onChange={e=>setForm({...form,email_reminders_enabled:e.target.checked})}/>
+              Activar recordatorios por correo (Premium)
+            </label>
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">Se enviarán únicamente si el paciente da su consentimiento al reservar. Disponible cuando el servicio esté habilitado. Nunca enviamos recordatorios retroactivos.</p>
+          </div>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {bookingURL&&allowed("public.booking")&&<a href={bookingURL} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
               <ExternalLink size={16}/> Ver página de reservas</a>}

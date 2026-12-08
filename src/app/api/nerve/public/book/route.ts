@@ -80,6 +80,7 @@ export async function POST(request:Request) {
      start.getTime()>now+14*86400000)
    throw new AccessError(400,"Reserva entre 30 minutos y 14 días de anticipación");
   const requestedType=input.appointment_type==="teleconsulta"?"teleconsulta":"presencial";
+  const reminderConsent=input.reminder_consent===true;
   const secret=process.env.NERVE_BOOKING_RATE_SECRET||process.env.BETTER_AUTH_SECRET;
   if(!secret||secret.length<32)throw new Error("Booking rate secret missing");
   const emailHash=fingerprintBooking(secret,"email",email);
@@ -165,10 +166,10 @@ export async function POST(request:Request) {
    const appointment=await client.query<{id:string}>(
     "INSERT INTO public.appointments"+
     "(clinic_id,doctor_id,patient_id,start_time,end_time,status,appointment_type,"+
-    "public_patient_name,public_patient_phone,public_patient_email,match_status,teleconsulta_url) "+
-    "VALUES($1,$2,$3,$4,$5,'scheduled',$6,$7,$8,$9,'new_patient',$10) RETURNING id",
+    "public_patient_name,public_patient_phone,public_patient_email,match_status,teleconsulta_url,reminder_consent) "+
+    "VALUES($1,$2,$3,$4,$5,'scheduled',$6,$7,$8,$9,'new_patient',$10,$11) RETURNING id",
     [doctor.clinic_id,doctor.user_id,patient.rows[0].id,
-     start.toISOString(),end.toISOString(),requestedType,name,phone,email,videoUrl]);
+     start.toISOString(),end.toISOString(),requestedType,name,phone,email,videoUrl,reminderConsent]);
    await client.query(
     "INSERT INTO nerve.public_booking_quota"+
     "(appointment_id,clinic_id,email_hash,phone_hash,booked_day,appointment_local_date) "+

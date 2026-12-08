@@ -49,7 +49,7 @@ export type DoctorProfile = {
   user_id: string; clinic_name: string; full_name: string; specialty: string;
   license_number: string; university: string; clinic_phone: string; clinic_email: string;
   clinic_address: string; clinic_city: string; clinic_state: string;
-  bio: string; slug: string | null; booking_enabled: boolean;
+  bio: string; slug: string | null; booking_enabled: boolean; email_reminders_enabled?: boolean;
   presencial_price: number; teleconsulta_enabled: boolean;
   schedule_settings: { duration?: number; days?: Record<string, { active: boolean; start: string; end: string }> };
 };

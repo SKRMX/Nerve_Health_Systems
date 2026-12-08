@@ -86,3 +86,5 @@ test("all autonomous clinical routes bypass legacy Supabase middleware",()=>{
 });
 
 import "./guided-onboarding-contract.test.mjs";
+
+import "./reminder-video-contract.test.mjs";
