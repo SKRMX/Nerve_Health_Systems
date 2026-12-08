@@ -36,6 +36,7 @@ jobs:
             tests/autonomous/native-home-freemium-contract.test.mjs \
             tests/autonomous/native-settings-parity-contract.test.mjs \
             tests/autonomous/plan-policy.test.mjs \
+            tests/autonomous/marketing-onboarding-contract.test.mjs \
             tests/autonomous/portal-ui-contract.test.mjs \
             tests/autonomous/public-booking-policy.test.mjs
       # Destructive database tests run only on the secured nerve_dev runner.
