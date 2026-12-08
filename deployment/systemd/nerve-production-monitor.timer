@@ -1,0 +1,10 @@
+[Unit]
+Description=Run NERVE clinical portal monitoring every five minutes
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+Persistent=true
+RandomizedDelaySec=15
+Unit=nerve-production-monitor.service
+[Install]
+WantedBy=timers.target
