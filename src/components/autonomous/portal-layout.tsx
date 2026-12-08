@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, CalendarDays, UsersRound, ClipboardList, FileText, Boxes,
@@ -73,6 +73,7 @@ export function PremiumExplainer({ feature, close }: { feature: string; close: (
 }
 function GuidedTour({ step, onNext, onClose }: { step: number; onNext: (index: number) => void; onClose: () => void }) {
   const item = tourSteps[step];
+  const router = useRouter();
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4">
     <section aria-modal="true" role="dialog" aria-labelledby="nerve-tour-title" className="w-full max-w-lg rounded-3xl border border-teal-400/25 bg-[#101d30] p-7 shadow-2xl">
       <div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-300"><Sparkles size={16}/> Guía de inicio</span><button type="button" aria-label="Cerrar guía" onClick={onClose} className="rounded-lg p-2 text-slate-300 hover:bg-white/10"><X size={19}/></button></div>
@@ -82,8 +83,8 @@ function GuidedTour({ step, onNext, onClose }: { step: number; onNext: (index: n
       <p className="mt-3 text-sm leading-relaxed text-slate-300">{item.text}</p>
       <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={onClose} className="text-sm text-slate-400 hover:text-white">Omitir guía</button>
-        <div className="flex gap-2">{step>0&&<button type="button" onClick={()=>onNext(step-1)} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm">Anterior</button>}
-        <button type="button" onClick={()=>{ if(step+1===tourSteps.length) { window.location.assign(navURL(item.section)); onClose(); } else { onNext(step+1); } }} className="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold hover:bg-teal-500">{step+1===tourSteps.length?"Terminar guía":"Continuar"} <ChevronRight size={15} className="inline"/></button></div>
+        <div className="flex gap-2">{step>0&&<button type="button" onClick={()=>{ onNext(step-1); router.push(navURL(tourSteps[step-1].section)); }} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm">Anterior</button>}
+        <button type="button" onClick={()=>{ if(step+1===tourSteps.length) { onClose(); } else { onNext(step+1); router.push(navURL(tourSteps[step+1].section)); } }} className="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold hover:bg-teal-500">{step+1===tourSteps.length?"Terminar guía":"Continuar"} <ChevronRight size={15} className="inline"/></button></div>
       </div>
       <p className="mt-4 text-xs text-slate-500">Después podrás repetir esta guía desde el encabezado del panel.</p>
     </section>
